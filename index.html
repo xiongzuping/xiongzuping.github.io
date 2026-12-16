@@ -9,7 +9,7 @@
 <link rel="icon" href="assets/optics.svg" type="image/svg+xml">
 <link rel="preload" as="font" crossorigin href="assets/fonts/manrope-latin.woff2" type="font/woff2">
 <link rel="preload" as="image" href="assets/filaments.webp">
-<link rel="stylesheet" href="css/spectrum.css">
+<link rel="stylesheet" href="css/spectrum.css?v=3">
 <link rel="stylesheet" href="css/molecule-viewer.css?v=2">
 <!-- Baidu Tongji analytics -->
 <script>
@@ -48,6 +48,7 @@ var _hmt = _hmt || [];
 <header id="home" class="cover">
   <div class="filaments" aria-hidden="true">
     <img src="assets/filaments.webp" width="1881" height="836" fetchpriority="high" alt="">
+    <canvas id="photon-field"></canvas>
   </div>
   <div class="wrap introduction">
     <p class="eyebrow">Molecular photophysics</p>
@@ -64,7 +65,13 @@ var _hmt = _hmt || [];
       <a href="https://scholar.google.com/citations?user=pMjAS_4AAAAJ" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5L2 9Zm4 2v6q6 5 12 0v-6m4-2v7"/></svg>Google Scholar</a>
       <a href="mailto:xiongzuping@ust.hk"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>Email</a>
     </div>
-    <a class="model-link" href="#molecule"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5"/></svg>Explore the 3D peptide <span aria-hidden="true">↓</span></a>
+    <div class="exhibit-links">
+      <a class="model-link" href="#molecule"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5"/></svg>Explore the 3D peptide <span aria-hidden="true">↓</span></a>
+      <button id="cover-motion" type="button" hidden aria-controls="photon-field" aria-label="Pause cover animation">
+        <svg class="pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+        <svg class="play" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 4 12 8-12 8Z"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
@@ -1248,6 +1255,7 @@ var _hmt = _hmt || [];
 <script src="js/counter-config.js"></script>
 <script src="js/main.js?v=20261216"></script>
 <script src="js/publications.js?v=20261216"></script>
+<script type="module" src="js/photons.js"></script>
 <script src="js/oligo-model.js?v=20261117d"></script>
 <script type="module" src="js/oligo-scene.js?v=20261118f"></script>
 

@@ -44,6 +44,15 @@ img,video,svg{display:block;max-width:100%}
 .cover{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;padding-top:var(--nav-h);min-height:clamp(670px,84svh,960px)}
 .filaments{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .filaments img{height:100%;width:100%;object-fit:cover;object-position:65% center}
+#photon-field{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen}
+.filaments:before{z-index:1}
+.exhibit-links{display:flex;align-items:center;gap:22px}
+#cover-motion{display:grid;place-items:center;width:44px;height:44px;border:1px solid #c7d7ff70;border-radius:50%;color:white;background:#030a207a}
+#cover-motion:hover{border-color:#fff;background:#1b3369}
+#cover-motion:focus-visible{outline-color:var(--lit)}
+#cover-motion .pause{stroke-width:3.2;width:16px}
+#cover-motion .play{fill:currentColor;stroke:none;width:17px}
+#cover-motion:not(.paused) .play,#cover-motion.paused .pause{display:none}
 .filaments:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#020719ef 0%,#020719a8 8%,transparent 23%,transparent 74%,#020719c9 95%,var(--night)),linear-gradient(90deg,#02071980,transparent 61%)}
 .introduction{margin-block:auto;padding:clamp(56px,6.6vw,106px) 0 54px}
 .eyebrow,.kicker{font:650 12px/1.5 var(--font);letter-spacing:.18em;text-transform:uppercase;display:flex;align-items:center;gap:13px}
@@ -278,6 +287,7 @@ footer a:hover{text-decoration:underline}
  .affiliation{font-size:15px;max-width:340px}
  .affiliation .university{display:block;max-width:292px;text-wrap:balance;margin-top:4px}
  .cover-links{font-size:13px;justify-content:center}
+ .exhibit-links{gap:18px}
  .profiles{display:none}
  .paper{display:block;padding:26px 0}
  .paper-fig{float:right;width:96px;margin:4px 0 12px 13px}
