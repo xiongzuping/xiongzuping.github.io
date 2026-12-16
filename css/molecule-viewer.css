@@ -1,8 +1,8 @@
 /* Interactive plate. The scene owns the canvas size, phase and playback state. */
 .oligo-visual {
-  --ink: #f1f6f0;
-  --mist: #b6cecb;
-  --rule: rgb(189 226 213 / 23%);
+  --ink: #f2f7ff;
+  --mist: #b6c9e9;
+  --rule: rgb(174 202 242 / 23%);
   --aqua: #92e4e6;
   --lilac: #d3b7fa;
   --edge: clamp(14px, 2.4vw, 32px);
@@ -39,15 +39,15 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #d9edbc;
-  box-shadow: 0 0 12px #b2ffce80;
+  background: #ffcf99;
+  box-shadow: 0 0 12px #ffbb8680;
 }
 .oligo-stage {
   position: relative;
   isolation: isolate;
   width: 100%;
   height: clamp(390px, 44vw, 580px);
-  background: radial-gradient(ellipse at 50% 49%, #22505a88, transparent 73%);
+  background: radial-gradient(ellipse at 50% 49%, #22458288, transparent 73%);
   touch-action: pan-y;
 }
 .oligo-stage:focus-visible { outline-offset: -2px; }
@@ -74,10 +74,10 @@
   top: 22px;
   left: var(--edge);
   gap: clamp(4px, .65vw, 10px);
-  color: #b8dcd8;
+  color: #bad8ff;
 }
 .oligo-sequence b { color: #f4dfb2; font-weight: 500; }
-.oligo-sequence i { width: clamp(7px, 1vw, 16px); height: 1px; background: #98c2ba80; }
+.oligo-sequence i { width: clamp(7px, 1vw, 16px); height: 1px; background: #98bcea80; }
 .oligo-gesture { bottom: 20px; left: var(--edge); }
 .oligo-gesture > span { margin-right: 5px; font-size: 16px; }
 .oligo-atom-key { bottom: 20px; right: var(--edge); gap: 16px; }
@@ -91,15 +91,15 @@
   top: 16px;
   right: var(--edge);
   max-width: min(285px, 90%);
-  border: 1px solid #9fccc580;
+  border: 1px solid #9fb9ef80;
   padding: 10px 14px;
-  background: #09272ef2;
+  background: #0a1837f2;
   color: var(--ink);
   font-size: 14px;
   overflow-wrap: anywhere;
 }
 
-/* The static render has a black matte. Blend it into the teal paper. */
+/* The static render has a black matte. Blend it into the dark background. */
 .scene-fallback { pointer-events: none; text-align: center; }
 .scene-fallback img {
   position: absolute;
@@ -129,7 +129,7 @@
 .oligo-dock {
   gap: 10px;
   padding: 22px var(--edge);
-  background: rgb(5 28 31 / 42%);
+  background: rgb(4 11 30 / 42%);
   border-block: 1px solid var(--rule);
 }
 .dock-heading, .field-controls, .dock-legend, .dock-legend > span {
@@ -137,7 +137,7 @@
   align-items: center;
 }
 .dock-heading { justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
-.dock-title { font: 400 clamp(23px, 2vw, 29px)/1.2 var(--serif); color: var(--ink); }
+.dock-title { font: 570 clamp(21px, 1.8vw, 26px)/1.2 var(--font); color: var(--ink); }
 .dock-title > span {
   display: block;
   margin-top: 4px;
@@ -152,12 +152,12 @@
   padding: 9px 17px;
   color: var(--ink);
   background: transparent;
-  border: 1px solid #90bdb687;
+  border: 1px solid #9abeee87;
   border-radius: 3px;
   cursor: pointer;
 }
-.oligo-visual button:hover { background: #b5e4d617; border-color: #b5e4d6; }
-.oligo-visual button[aria-pressed="true"] { color: #0c2d32; background: #c7e9da; border-color: #c7e9da; }
+.oligo-visual button:hover { background: #b2cfff17; border-color: #b2cfff; }
+.oligo-visual button[aria-pressed="true"] { color: #09172e; background: #c9dfff; border-color: #c9dfff; }
 .dock-slider {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -208,7 +208,7 @@
   font: 400 14px/1.6 var(--font);
   color: var(--mist);
 }
-.interaction-science { color: #c9ddda; font-size: 16px; line-height: 1.75; }
+.interaction-science { color: #ceddf4; font-size: 16px; line-height: 1.75; }
 .interaction-science summary {
   display: list-item;
   width: fit-content;
