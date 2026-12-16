@@ -23,8 +23,8 @@ img,video,svg{display:block;max-width:100%}
 :focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 ::selection{background:#c9dcfd;color:#071831}
 .wrap,.nav-inner{width:var(--page);margin-inline:auto}
-.nav,.cover,#stats,footer{color:#f6f8ff;background:var(--night)}
-:is(.nav,.cover,#stats,footer) a:focus-visible{outline-color:var(--lit)}
+.nav,.hero-cover,#stats,footer{color:#f6f8ff;background:var(--night)}
+:is(.nav,.hero-cover,#stats,footer) a:focus-visible{outline-color:var(--lit)}
 .nav{position:fixed;inset:0 0 auto;z-index:50;background:transparent;transition:background-color .3s}
 .nav-inner{display:flex;align-items:center;height:var(--nav-h);justify-content:space-between;border-bottom:1px solid #bed8ff2e}
 .nav.scrolled,.nav:has([aria-expanded=true]){background:#040b1df2;backdrop-filter:blur(18px);box-shadow:0 1px #abc4fb24}
@@ -41,7 +41,7 @@ img,video,svg{display:block;max-width:100%}
 .nav-burger{display:none}
 
 /* The artwork has an open left margin and a single warm point of contact. */
-.cover{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;padding-top:var(--nav-h);min-height:clamp(670px,84svh,960px)}
+.hero-cover{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;padding-top:var(--nav-h);min-height:clamp(670px,84svh,960px)}
 .filaments{position:absolute;inset:0;z-index:-1;pointer-events:none}
 .filaments img{height:100%;width:100%;object-fit:cover;object-position:65% center}
 #photon-field{position:absolute;inset:0;width:100%;height:100%;mix-blend-mode:screen}
@@ -174,7 +174,9 @@ h1{font:550 clamp(62px,6.6vw,114px)/1.12 var(--font);letter-spacing:-.052em;word
 .paper-fig img,.paper-ph{grid-area:1/1;width:100%;height:100%;min-height:0;max-height:150px}
 .paper-fig img{object-fit:contain;z-index:1;background:white;transition:transform .32s}
 .paper-fig img.gone{display:none}
-.paper-fig:hover img{transform:scale(1.04)}
+.paper-fig:hover img:not(.cover){transform:scale(1.04)}
+.paper-fig:has(> img.cover){width:min(100%,138px);aspect-ratio:3/4;justify-self:center;box-shadow:0 5px 14px #15284e14}
+.paper-fig img.cover{max-height:none;object-position:center}
 .paper-ph{display:grid;align-content:center;text-align:center;font:14px/1.6 var(--font);color:var(--blue)}
 .paper-body{min-width:0;overflow-wrap:anywhere}
 .paper-title{font:650 clamp(20px,1.58vw,25px)/1.32 var(--font);letter-spacing:-.018em}
@@ -214,7 +216,7 @@ footer a:hover{text-decoration:underline}
 .sc-dot{margin:0 8px}
 
 @media(min-width:1650px){
- .cover{min-height:clamp(760px,46vw,1080px)}
+ .hero-cover{min-height:clamp(760px,46vw,1080px)}
  .introduction,.nav-inner,.cover-links,#stats .wrap{width:min(84%,1600px)}
 }
 @media(min-width:821px) and (max-aspect-ratio:3/2){
@@ -232,7 +234,7 @@ footer a:hover{text-decoration:underline}
  .nav:not([data-menu-ready]) .nav-links{display:none}
  .nav-links a{font-size:18px}
  .nav-links .nav-contact{width:fit-content;margin-top:6px}
- .cover{min-height:clamp(620px,76svh,745px)}
+ .hero-cover{min-height:clamp(620px,76svh,745px)}
  .filaments img{object-position:77% 50%}
  .filaments:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--night) 0%,#020719f2 28%,#020719bf 43%,transparent 74%)}
  .affiliation{max-width:43%;text-wrap:balance}
@@ -250,7 +252,7 @@ footer a:hover{text-decoration:underline}
 @media(max-width:820px){
  :root{--nav-h:68px;--page:88%}
  .logo{font-size:18px;gap:10px}.logo img{width:41px}
- .cover{min-height:0}
+ .hero-cover{min-height:0}
  .filaments{inset:auto 0 0;height:clamp(335px,83vw,490px)}
  .filaments img{object-position:93% 50%}
  .filaments:before{display:none}
@@ -283,6 +285,7 @@ footer a:hover{text-decoration:underline}
 @media(max-width:590px){
  .grid-3,#academic .grid-3{grid-template-columns:1fr;gap:12px}
  .section-title{font-size:36px}
+ #emission .section-title{font-size:clamp(24px,7.6vw,30px)}
  .eyebrow,.kicker{font-size:10px;gap:11px}
  .affiliation{font-size:15px;max-width:340px}
  .affiliation .university{display:block;max-width:292px;text-wrap:balance;margin-top:4px}
@@ -291,6 +294,7 @@ footer a:hover{text-decoration:underline}
  .profiles{display:none}
  .paper{display:block;padding:26px 0}
  .paper-fig{float:right;width:96px;margin:4px 0 12px 13px}
+ .paper-fig:has(> img.cover){width:min(26vw,96px)}
  .paper-authors,.paper-meta{clear:both}
  .paper-title{font-size:19px;line-height:1.38}
  .pub-tabs{gap:17px}.pub-tab{font-size:14px}.cnt{margin-left:6px}
