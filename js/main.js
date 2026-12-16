@@ -202,12 +202,21 @@
       (it.cap ? '<figcaption class="cap">' + it.cap + "</figcaption>" : "") +
       "</figure>"
     ).join("");
-    gBox.querySelectorAll(".g-item").forEach(f => {
+    gBox.querySelectorAll(".g-item").forEach((f, index) => {
+      f.tabIndex = 0;
+      f.setAttribute("role", "button");
+      f.setAttribute("aria-label", "Open photograph " + (index + 1));
+      f.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f.click(); }
+      });
       f.addEventListener("click", () => {
+        previousPhoto = f;
         lbImg.src = f.querySelector("img").src;
+        lbImg.alt = f.dataset.cap || "Photograph " + (index + 1);
         lbCap.textContent = f.dataset.cap || "";
         lightbox.classList.add("open");
         lightbox.setAttribute("aria-hidden", "false");
+        document.getElementById("lbClose").focus({preventScroll:true});
       });
     });
     // Keep the original figure and image nodes when the viewport changes.
@@ -240,11 +249,17 @@
       pendingFit = requestAnimationFrame(() => { pendingFit = 0; fitRows(pendingWidth); });
     }).observe(gBox);
   }
+  let previousPhoto;
   if (gBox) renderGallery();
-  function closeLB() { lightbox.classList.remove("open"); lightbox.setAttribute("aria-hidden", "true"); }
+  function closeLB() {
+    if (!lightbox.classList.contains("open")) return;
+    lightbox.classList.remove("open");
+    previousPhoto?.focus({preventScroll:true});
+    lightbox.setAttribute("aria-hidden", "true");
+  }
   if (lightbox) {
     lightbox.addEventListener("click", closeLB);
-    document.getElementById("lbClose").addEventListener("click", closeLB);
+    lightbox.addEventListener("keydown", e => { if (e.key === "Tab") e.preventDefault(); });
     addEventListener("keydown", e => { if (e.key === "Escape") closeLB(); });
   }
 

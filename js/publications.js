@@ -27,11 +27,44 @@
     label.textContent = String(total);
   }
 
+  // The search spans both year tabs. Clearing it restores the previous tab.
+  const search = document.getElementById("find-paper");
+  const feedback = document.getElementById("matches");
+  const rows = [...list.querySelectorAll("article.paper")].map(paper => {
+    const doi = paper.querySelector(".doi")?.href || "";
+    return { paper, text: (paper.textContent + " " + doi).toLowerCase() };
+  });
+  function filterPapers() {
+    const query = search.value.toLowerCase().trim();
+    const terms = query.split(/\s+/);
+    list.classList.toggle("searching", !!query);
+    let count = 0;
+    for (const {paper, text} of rows) {
+      paper.hidden = !terms.every(term => text.includes(term));
+      if (!paper.hidden) count++;
+    }
+    for (const year of list.querySelectorAll(".pub-year")) {
+      let visible = 0;
+      for (let p = year.nextElementSibling; p && p.matches(".paper"); p = p.nextElementSibling) {
+        if (!p.hidden) visible++;
+      }
+      year.hidden = !visible;
+      year.querySelector("span").textContent = visible === 1 ? "1 paper" : visible + " papers";
+    }
+    feedback.textContent = query ? (count ? count + " of " + total + " publications" : "No matches. Try another title, name or DOI.") : "";
+  }
+  search.addEventListener("input", filterPapers);
+  filterPapers();
+
   // Expose a hidden year before the browser follows a paper-specific link.
   function revealPaper(id) {
     const paper = document.getElementById(id);
     const group = paper && paper.closest(".pub-group");
     if (!group) return;
+    if (search.value) {
+      search.value = "";
+      filterPapers();
+    }
     const tab = tabs.find(button => button.dataset.tab === group.id);
     if (tab && !group.classList.contains("active")) tab.click();
     paper.scrollIntoView({ behavior: "instant", block: "start" });

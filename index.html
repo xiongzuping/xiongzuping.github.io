@@ -3,13 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zuping Xiong 熊祖平 | Personal Academic Website</title>
+<title>Zuping Xiong 熊祖平 | Molecular Photophysics at HKUST</title>
 <meta name="description" content="Zuping Xiong — RGC Junior Research Fellow at HKUST. Polymer materials, aggregation-induced emission (AIE), clusteroluminescence, through-space interactions, photophysics and computational chemistry.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%236d7cff'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='13' fill='url(%23g)'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/peptide-theme.css?v=20261117">
-<link rel="stylesheet" href="css/emissive-theme.css?v=20261117b">
-<noscript><style>.reveal { opacity: 1; transform: none; }</style></noscript>
+<meta name="theme-color" content="#faf6ed">
+<link rel="icon" href="assets/bay-mark.svg" type="image/svg+xml">
+<link rel="preload" as="font" crossorigin href="assets/fonts/cormorant-500-normal.woff2" type="font/woff2">
+<link rel="preload" as="image" href="assets/ink-bay.webp">
+<link rel="stylesheet" href="css/ink.css">
+<link rel="stylesheet" href="css/molecule-viewer.css">
 <!-- Baidu Tongji analytics -->
 <script>
 var _hmt = _hmt || [];
@@ -20,27 +21,17 @@ var _hmt = _hmt || [];
   s.parentNode.insertBefore(hm, s);
 })();
 </script>
-<link rel="stylesheet" href="css/oligo-premium.css?v=20261118f">
-<link rel="stylesheet" href="css/readability.css?v=20261118g">
-<link rel="stylesheet" href="css/chemical-atmosphere.css?v=20261118h">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 <link rel="modulepreload" href="vendor/three/three.module.js">
 </head>
 <body>
-
-<div class="chemical-atmosphere" id="chemical-atmosphere" aria-hidden="true" data-motion="off">
-  <div class="chem-light chem-light-cyan"></div><div class="chem-light chem-light-violet"></div>
-  <div class="chem-lattice"></div>
-  <div class="chem-trace chem-trace-one"></div><div class="chem-trace chem-trace-two"></div>
-  <i class="chem-glint chem-glint-one"></i><i class="chem-glint chem-glint-two"></i>
-</div>
 
 <a class="skip-link" href="#about">Skip to content</a>
 
 <!-- ================= NAV ================= -->
 <nav class="nav" id="nav" aria-label="Main navigation">
   <div class="nav-inner">
-    <a class="logo" href="#home"><span class="molecular-mark" aria-hidden="true"><i></i><i></i><i></i></span>Zuping Xiong <span class="zh">熊祖平</span></a>
+    <a class="logo" href="#home"><img src="assets/bay-mark.svg" alt="" width="38" height="38">Zuping Xiong</a>
     <button type="button" class="nav-burger" id="navBurger" aria-label="Menu" aria-controls="navLinks" aria-expanded="false"><span></span><span></span><span></span></button>
     <ul class="nav-links" id="navLinks">
       <li><a href="#about">About</a></li>
@@ -54,58 +45,35 @@ var _hmt = _hmt || [];
 </nav>
 
 <!-- ================= HERO ================= -->
-<header class="hero premium-hero" id="home">
-  <div class="wrap hero-inner">
-    <div class="hero-text">
-      <div class="hero-eyebrow"><span></span> MOLECULAR PHOTOPHYSICS</div>
-      <h1>Zuping <span class="grad">Xiong</span></h1>
-      <div class="name-caption"><span lang="zh-CN">熊祖平</span><span>CHEMISTRY &amp; MATERIALS</span></div>
-      <p class="hero-statement">From <span class="keep-term">through-space</span> interactions<br> to emergent light.</p>
-      <p class="hero-research">I explore how interactions among atoms shape the optical properties of biological macromolecules and functional materials.</p>
-      <div class="hero-affiliation"><span class="affiliation-line"></span><div><a class="jrfs-link" href="https://hkrfa.hk/en/membership/listing/369/" target="_blank" rel="noopener">RGC Junior Research Fellow</a><span>The Hong Kong University of Science and Technology</span></div></div>
-      <div class="hero-cta"><a class="btn btn-primary" href="#emission">Explore my work <span aria-hidden="true">↗</span></a><a class="btn btn-text" href="#publications">Publications <span aria-hidden="true">↓</span></a></div>
-      <div class="hero-more"><a href="https://scholar.google.com/citations?user=pMjAS_4AAAAJ" target="_blank" rel="noopener">Google Scholar ↗</a><a href="mailto:xiongzuping@ust.hk">Get in touch ↗</a></div>
-    </div>
-    <figure class="oligo-visual" aria-labelledby="field-caption">
-      <div class="oligo-topline"><span><i aria-hidden="true"></i> OLIGOPEPTIDE INTERACTIONS</span><span>01 / EXPLORE</span></div>
-      <div class="oligo-stage" id="interaction-window" tabindex="0" role="group" aria-label="Three-dimensional oligopeptide assembly. Drag or use arrow keys to rotate the view. Use the slider below to change the chain arrangement.">
-        <canvas id="oligo-canvas" aria-hidden="true"></canvas>
-        <div id="scene-fallback" class="scene-fallback"><img src="assets/oligo-fallback.png" width="870" height="600" alt="Modeled six-residue Gly–Sar oligopeptide chains with hydrogen-bond and other close-contact indicators."><span class="scene-loading-dot"></span><p>Preparing the molecular scene…</p><small>Six residues. A changing network of contacts.</small></div>
-        <div class="oligo-sequence" aria-label="Glycine, sarcosine, glycine, sarcosine, glycine, sarcosine"><span>Gly</span><i></i><b>Sar</b><i></i><span>Gly</span><i></i><b>Sar</b><i></i><span>Gly</span><i></i><b>Sar</b></div>
-        <div class="atom-inspector" id="atom-inspector" aria-live="polite" hidden></div>
-        <div class="oligo-gesture"><span aria-hidden="true">⤢</span> Drag to rotate · Select an atom</div>
-        <div class="oligo-atom-key" aria-label="Atom colors"><span><i class="carbon"></i>C</span><span><i class="nitrogen"></i>N</span><span><i class="oxygen"></i>O</span><span><i class="hydrogen"></i>H</span></div>
-        <div id="interaction-limit" class="sr-only" role="status"></div>
-      </div>
-      <div class="oligo-dock">
-        <div class="dock-heading"><div class="dock-title">A shifting balance<span id="field-phase">Hydrogen bonds &amp; other close contacts</span></div><div class="field-controls"><button id="field-pause" type="button" aria-pressed="false" aria-label="Pause animation">Pause</button><button id="field-replay" type="button" aria-label="Reset the molecular view and arrangement">↻ Reset</button></div></div>
-        <div class="dock-slider"><span>H-bond alignment</span><label class="sr-only" for="arrangement-range">Change the relative arrangement of the oligopeptide chains</label><input id="arrangement-range" class="arrangement-range" type="range" min="0" max="100" value="0" step="1" aria-describedby="arrangement-note"><span>Other contacts</span><output id="arrangement-output" class="sr-only" for="arrangement-range">0</output></div>
-        <div class="dock-legend"><span><i class="hbond-key"></i>Hydrogen bonds <b id="hbond-count">–</b></span><span><i class="contact-key"></i>Other N/O contacts <b id="contact-count">–</b></span><span class="dock-note">Compete. Coexist. Reorganize.</span></div>
-      </div>
-      <figcaption id="field-caption">Six-residue oligopeptide · Modeled conformation · Illustrative light effects</figcaption>
-      <details class="interaction-science"><summary>Explore the model</summary>
-        <div class="interaction-modes" role="group" aria-label="Preset molecular arrangements"><button type="button" data-lab-mode="auto" aria-pressed="true">Auto</button><button type="button" data-lab-mode="hbond" aria-pressed="false">Hydrogen-bond pose</button><button type="button" data-lab-mode="contacts" aria-pressed="false">Other-contact pose</button></div>
-        <p id="arrangement-note">Changing chain packing redistributes hydrogen bonds and other close N/O contacts. Both can coexist. The slider explores illustrative arrangements, not an energy scale.</p>
-        <p class="contact-scope" id="contact-scope">Contacts within and between chains</p>
-        <p>The model is the sarcosine-containing hexapeptide Gly–Sar–Gly–Sar–Gly–Sar, C₁₅H₂₆N₆O₇. Sar amide nitrogens are N-methylated and have no N–H donor. Internal Gly amide N–H groups can donate hydrogen bonds; amide nitrogens are not acceptors.</p>
-        <p>The neutral single-chain conformation is computationally modeled. Two-chain arrangements and light effects are explanatory illustrations, not experimental crystal packing, a molecular-dynamics trajectory, calculated interaction energies or measured emission. Each chain keeps its conformation as the relative packing changes.</p>
-        <p>Hydrogen bonds are themselves through-space interactions. Cyan dashes show selected D–H···A geometries; violet dots show other close N/O contacts, without asserting electronic coupling. Covalently connected near-neighbours are excluded. Display filters: H···A ≤ 2.6 Å, D···A ≤ 3.5 Å and D–H···A ≥ 140°; other N/O contacts 2.7–3.7 Å.</p>
-        <p><a href="https://www.rdkit.org/docs/GettingStartedInPython.html#working-with-3d-molecules" target="_blank" rel="noopener">Conformer modeling: RDKit</a> · <a href="https://doi.org/10.1021/acsmaterialslett.4c01182" target="_blank" rel="noopener">Related research on competing interactions</a> (different molecular system).</p>
-      </details>
-      <noscript><style>.scene-loading-dot,#scene-fallback p,#scene-fallback small,.oligo-dock,.interaction-modes{display:none}</style><p class="field-noscript">This six-residue model illustrates hydrogen bonds and other contacts. Enable JavaScript to rotate it and explore different arrangements.</p></noscript>
-    </figure>
+<header id="home" class="frontispiece">
+  <div class="landscape" aria-hidden="true">
+    <img src="assets/ink-bay.webp" width="1942" height="809" fetchpriority="high" alt="">
+    <img class="tpe" src="assets/tpe.svg" width="350" height="274" alt="">
   </div>
-  <div class="wrap hero-bottom"><span>ATOMS → INTERACTIONS → OPTICAL PROPERTIES</span><a href="#about">Discover my research <span aria-hidden="true">↓</span></a><span>HONG KONG · HKUST</span></div>
+  <div class="wrap introduction">
+    <p class="eyebrow">Molecular photophysics</p>
+    <h1>Zuping Xiong <span class="seal" lang="zh-CN">熊祖平</span></h1>
+    <p class="verse">The light between molecules.</p>
+    <p class="affiliation"><a href="https://hkrfa.hk/en/membership/listing/369/" target="_blank" rel="noopener">RGC Junior Research Fellow</a><br><span class="university">The Hong Kong University of Science and Technology</span></p>
+    <div class="actions">
+      <a class="primary" href="#emission">Selected work <span aria-hidden="true">↓</span></a>
+      <a class="text-link" href="#publications">Publications <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+  <div class="wrap margin-notes">
+    <a href="#molecule"><svg aria-hidden="true" viewBox="0 0 32 32"><path d="m7 20 8-9 10 5M15 11l-3-6m13 11-4 10"/><circle cx="7" cy="20" r="4"/><circle cx="15" cy="11" r="3"/><circle cx="25" cy="16" r="3"/><circle cx="21" cy="26" r="2"/></svg>Explore the 3D molecule <span aria-hidden="true">↘</span></a>
+    <span lang="zh-CN">山海之间，分子相聚成光。</span>
+  </div>
 </header>
 
 <!-- ================= STATS ================= -->
-<section class="section section-tight" id="stats" style="padding-top:10px">
+<section class="section section-tight" id="stats" aria-label="Research in numbers">
   <div class="wrap">
     <div class="stats reveal">
       <div class="stat"><div class="num"><span data-publication-total>54</span>+</div><div class="lab">Publications</div></div>
-      <div class="stat"><div class="num">29+</div><div class="lab">First / Corresponding Author</div></div>
-      <div class="stat"><div class="num" data-count="11">0</div><div class="lab">Invited &amp; Oral Talks</div></div>
-      <div class="stat"><div class="num" data-count="15">0</div><div class="lab">Honors &amp; Awards</div></div>
+      <div class="stat"><div class="num">28+</div><div class="lab">First / Corresponding Author</div></div>
+      <div class="stat"><div class="num">11+</div><div class="lab">Invited &amp; Oral Talks</div></div>
+      <div class="stat"><div class="num">15+</div><div class="lab">Honors &amp; Awards</div></div>
     </div>
   </div>
 </section>
@@ -114,15 +82,17 @@ var _hmt = _hmt || [];
 <section class="section" id="about">
   <div class="wrap">
     <div class="section-head reveal">
-      <div class="kicker">About</div>
-      <h2 class="section-title">About Me<span class="zh">个人简介</span></h2>
+
+      <h2 class="section-title">About me<span class="zh">个人简介</span></h2>
     </div>
     <div class="about-grid">
       <div class="about-text reveal">
-        <p class="hl"><b>Dr. Zuping Xiong</b> is currently a recipient of the <b><a class="jrfs-link" href="https://hkrfa.hk/en/membership/listing/369/" target="_blank" rel="noopener" title="RGC Junior Research Fellow Scheme — 香港研资局官方页面 https://hkrfa.hk/en/membership/listing/369/">RGC Junior Research Fellow Scheme (JRFS)</a></b> at The Hong Kong University of Science and Technology (HKUST). He was invited to serve as an <b>Editorial Board Member</b> of <em>Scientific Reports</em> and <em>Discover Chemistry</em> (Springer Nature), 2026–Present. He also serves as a <b>Youth Editor</b> of <em>The Innovation Insights</em>.</p>
-        <p>He received his Ph.D. degree from <b>Zhejiang University</b> ahead of schedule, under the supervision of <b>Prof. Ben Zhong Tang</b>, <b>Prof. Haoke Zhang</b> and <b>Prof. Jing Zhi Sun</b>, with interdisciplinary supervision by <b>Dr. Jun Qian</b>. In 2022, he joined Prof. Tang's group (ranked first in admissions) and began research on <b>aggregation-induced emission (AIE)</b>.</p>
-        <p>He has authored <b><span data-publication-total>54</span> publications</b>, with <b>29 papers as first or corresponding author</b> in <em>Nat. Chem.</em>, <em>Nat. Rev. Chem.</em>, <em>J. Am. Chem. Soc.</em> (×2), <em>Chem</em> (×2), <em>Nat. Commun.</em>, <em>Angew. Chem. Int. Ed.</em> (×3), <em>ACS Materials Lett.</em>, <em>CCS Chem.</em>, <em>Chem. Sci.</em> and related journals.</p>
-        <p>He has delivered <b>at least 11 invited or oral presentations</b> at international and national conferences and received a <b>Best Oral Presentation Award</b>.</p>
+        <p class="lead">How close do atoms have to be for a molecule to glow?</p>
+        <p>I’m Zuping Xiong, an RGC Junior Research Fellow at HKUST. I study how interactions through space shape the way polymers and biological macromolecules absorb and emit light.</p>
+        <p>In 2022, I joined Prof. Ben Zhong Tang’s group at Zhejiang University to study aggregation-induced emission (AIE). I completed my Ph.D. ahead of schedule under the supervision of Prof. Tang, Prof. Haoke Zhang and Prof. Jing Zhi Sun, with interdisciplinary guidance from Dr. Jun Qian.</p>
+        <p>My work has appeared in <em>Nature Chemistry</em>, <em>Nature Reviews Chemistry</em>, <em>JACS</em>, <em>Chem</em>, <em>Nature Communications</em> and <em>Angewandte Chemie</em>, among other journals. I have given at least 11 invited and oral presentations and received a Best Oral Presentation Award.</p>
+        <p>I was invited to join the editorial boards of <em>Scientific Reports</em> and <em>Discover Chemistry</em>. I also serve as a <b>Youth Editor</b> of <em>The Innovation Insights</em>.</p>
+        <div class="crosslinks"><a href="#honors">Honors &amp; awards ↗</a><a href="#academic">Academic activities ↗</a><a href="#members">Members ↗</a></div>
       </div>
       <div class="card info-card reveal d1">
         <div class="profile-mini"><img src="assets/portrait.jpg" alt="Portrait of Zuping Xiong" width="88" height="104" loading="lazy"><div><strong>Zuping Xiong</strong><span lang="zh-CN">熊祖平 · HKUST</span><a href="mailto:xiongzuping@ust.hk">Get in touch ↗</a></div></div>
@@ -130,7 +100,7 @@ var _hmt = _hmt || [];
         <div class="info-row"><span class="k">Education</span><span class="v">Ph.D. in Polymer Materials, Zhejiang University (ahead of schedule)</span></div>
         <div class="info-row"><span class="k">Email</span><span class="v"><a href="mailto:xiongzuping@ust.hk">xiongzuping@ust.hk</a><br><a href="mailto:xiongzuping@zju.edu.cn">xiongzuping@zju.edu.cn</a></span></div>
         <div class="info-row"><span class="k">WeChat</span><span class="v">+86-17858880224</span></div>
-        <div class="info-row"><span class="k">Editorial</span><span class="v"><em>Scientific Reports</em> · <em>Discover Chemistry</em> (2026–Present)</span></div>
+        <div class="info-row"><span class="k">Editorial</span><span class="v"><em>Scientific Reports</em> · <em>Discover Chemistry</em> (2026–Present)<br>Youth Editor · <em>The Innovation Insights</em></span></div>
         <div class="info-row"><span class="k">Scholar</span><span class="v"><a href="https://scholar.google.com/citations?user=pMjAS_4AAAAJ" target="_blank" rel="noopener">Google Scholar Profile →</a></span></div>
       </div>
     </div>
@@ -141,9 +111,9 @@ var _hmt = _hmt || [];
 <section class="section" id="research">
   <div class="wrap">
     <div class="section-head reveal">
-      <div class="kicker">Research Interests</div>
+
       <h2 class="section-title">Research Interests<span class="zh">研究方向</span></h2>
-      <p class="section-sub hl">From the photophysics of aggregates to excited-state computational chemistry — understanding how light manipulates electrons to tune the structure and performance of materials.</p>
+      <p class="section-sub hl">I combine spectroscopy and calculations to trace what happens after a molecule absorbs light, from the first motion of its electrons to the glow of an aggregate.</p>
     </div>
     <div class="grid-3">
       <div class="card res-card reveal">
@@ -164,7 +134,7 @@ var _hmt = _hmt || [];
       <div class="card res-card reveal d3">
         <div class="icon"><svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 4 12 2.5-6h5"/></svg></div>
         <h3>Spectroscopy of Aggregates</h3>
-        <p>Femtosecond transient absorption, steady-state and time-resolved spectroscopy to unveil aggregate photophysics.</p>
+        <p>Femtosecond transient absorption and time-resolved spectroscopy reveal how energy moves through aggregates.</p>
       </div>
       <div class="card res-card reveal d4">
         <div class="icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9.5" ry="4"/><ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(120 12 12)"/></svg></div>
@@ -180,13 +150,51 @@ var _hmt = _hmt || [];
   </div>
 </section>
 
+<section class="section" id="molecule" aria-labelledby="exhibit-title">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="kicker">Interactive model</div>
+      <h2 class="section-title" id="exhibit-title">Between two peptide chains<span class="zh" lang="zh-CN">肽链之间</span></h2>
+      <p class="section-sub">Rotate the chains and move the slider to see which hydrogen bonds form and which nitrogen and oxygen atoms come close together.</p>
+    </div>
+    <figure class="oligo-visual" aria-labelledby="field-caption">
+      <div class="oligo-topline"><span><i aria-hidden="true"></i> OLIGOPEPTIDE INTERACTIONS</span><span>Gly–Sar × 3</span></div>
+      <div class="oligo-stage" id="interaction-window" tabindex="0" role="group" aria-label="Three-dimensional oligopeptide assembly. Drag or use arrow keys to rotate the view. Use the slider below to change the chain arrangement.">
+        <canvas id="oligo-canvas" aria-hidden="true"></canvas>
+        <div id="scene-fallback" class="scene-fallback"><img src="assets/oligo-fallback.png" width="870" height="600" alt="Modeled six-residue Gly–Sar oligopeptide chains with hydrogen-bond and other close-contact indicators."><span class="scene-loading-dot"></span><p>Preparing the molecular scene…</p><small>Six residues. A changing network of contacts.</small></div>
+        <div class="oligo-sequence" aria-label="Glycine, sarcosine, glycine, sarcosine, glycine, sarcosine"><span>Gly</span><i></i><b>Sar</b><i></i><span>Gly</span><i></i><b>Sar</b><i></i><span>Gly</span><i></i><b>Sar</b></div>
+        <div class="atom-inspector" id="atom-inspector" aria-live="polite" hidden></div>
+        <div class="oligo-gesture"><span aria-hidden="true">⤢</span> Drag to rotate · Select an atom</div>
+        <div class="oligo-atom-key" aria-label="Atom colors"><span><i class="carbon"></i>C</span><span><i class="nitrogen"></i>N</span><span><i class="oxygen"></i>O</span><span><i class="hydrogen"></i>H</span></div>
+        <div id="interaction-limit" class="sr-only" role="status"></div>
+      </div>
+      <div class="oligo-dock">
+        <div class="dock-heading"><div class="dock-title">A shifting balance<span id="field-phase">Hydrogen bonds &amp; other close contacts</span></div><div class="field-controls"><button id="field-pause" type="button" aria-pressed="false" aria-label="Pause animation">Pause</button><button id="field-replay" type="button" aria-label="Reset the molecular view and arrangement">↻ Reset</button></div></div>
+        <div class="dock-slider"><span>H-bond alignment</span><label class="sr-only" for="arrangement-range">Change the relative arrangement of the oligopeptide chains</label><input id="arrangement-range" class="arrangement-range" type="range" min="0" max="100" value="0" step="1" aria-describedby="arrangement-note"><span>Other contacts</span><output id="arrangement-output" class="sr-only" for="arrangement-range">0</output></div>
+        <div class="dock-legend"><span><i class="hbond-key"></i>Hydrogen bonds <b id="hbond-count">–</b></span><span><i class="contact-key"></i>Other N/O contacts <b id="contact-count">–</b></span><span class="dock-note">Illustrative model</span></div>
+      </div>
+      <figcaption id="field-caption">Six-residue oligopeptide · Modeled conformation · Illustrative light effects</figcaption>
+      <details class="interaction-science"><summary>Explore the model</summary>
+        <div class="interaction-modes" role="group" aria-label="Preset molecular arrangements"><button type="button" data-lab-mode="auto" aria-pressed="true">Auto</button><button type="button" data-lab-mode="hbond" aria-pressed="false">Hydrogen-bond pose</button><button type="button" data-lab-mode="contacts" aria-pressed="false">Other-contact pose</button></div>
+        <p id="arrangement-note">Changing chain packing redistributes hydrogen bonds and other close N/O contacts. Both can coexist. The slider explores illustrative arrangements, not an energy scale.</p>
+        <p class="contact-scope" id="contact-scope">Contacts within and between chains</p>
+        <p>The model is the sarcosine-containing hexapeptide Gly–Sar–Gly–Sar–Gly–Sar, C₁₅H₂₆N₆O₇. Sar amide nitrogens are N-methylated and have no N–H donor. Internal Gly amide N–H groups can donate hydrogen bonds; amide nitrogens are not acceptors.</p>
+        <p>The neutral single-chain conformation is computationally modeled. Two-chain arrangements and light effects are explanatory illustrations, not experimental crystal packing, a molecular-dynamics trajectory, calculated interaction energies or measured emission. Each chain keeps its conformation as the relative packing changes.</p>
+        <p>Hydrogen bonds are themselves through-space interactions. Cyan dashes show selected D–H···A geometries; violet dots show other close N/O contacts, without asserting electronic coupling. Covalently connected near-neighbours are excluded. Display filters: H···A ≤ 2.6 Å, D···A ≤ 3.5 Å and D–H···A ≥ 140°; other N/O contacts 2.7–3.7 Å.</p>
+        <p><a href="https://www.rdkit.org/docs/GettingStartedInPython.html#working-with-3d-molecules" target="_blank" rel="noopener">Conformer modeling: RDKit</a> · <a href="https://doi.org/10.1021/acsmaterialslett.4c01182" target="_blank" rel="noopener">Related research on competing interactions</a> (different molecular system).</p>
+      </details>
+      <noscript><style>.scene-loading-dot,#scene-fallback p,#scene-fallback small,.oligo-dock,.interaction-modes{display:none}</style><p class="field-noscript">This six-residue model illustrates hydrogen bonds and other contacts. Enable JavaScript to rotate it and explore different arrangements.</p></noscript>
+    </figure>
+  </div>
+</section>
+
 <!-- ================= EMISSION COMPARISON ================= -->
 <section class="section" id="emission">
   <div class="wrap">
     <div class="section-head reveal">
       <div class="kicker">Selected Research · 代表成果</div>
-      <h2 class="section-title"><span class="title-num">1</span>Local Chromophore Emission vs. Intrinsic Clusteroluminescence<span class="zh zh-block">局部发光团发光与本征簇发光</span></h2>
-      <p class="section-sub">GFP, whose discovery and development were recognized by the 2008 Nobel Prize in Chemistry, emits green light from its internal chromophore (left).<br>In the illustrated non-aromatic system, disrupting the hydrogen-bond network can reorganize heteroatom contacts and shift intrinsic clusteroluminescence to longer wavelengths (right).</p>
+      <h2 class="section-title"><span class="title-num">1</span>Where does the light come from?<span class="zh zh-block">局部发光团发光与本征簇发光</span></h2>
+      <p class="section-sub">Green fluorescent protein emits light from a chromophore inside the protein. In the non-aromatic peptides shown here, light can emerge from clusters of atoms. Disrupting hydrogen bonds can rearrange nearby atoms and shift the emission toward the near-infrared. <a href="#peptide-hydrogen-bond-paper">Read the paper ↗</a></p>
     </div>
     <div class="emit-grid">
       <div class="emit-card reveal">
@@ -216,7 +224,7 @@ var _hmt = _hmt || [];
           <span class="emit-dot r"></span>
           <div class="emit-name emit-hl">Intrinsic clusteroluminescence<span class="zh">本征簇发光</span></div>
         </div>
-        <div class="emit-sub"><span class="emit-medal emit-timeline">Record-Long Peptide-Based NIR Intrinsic Clusteroluminescence</span><br>Intrinsic NIR emission from disturbing the hydrogen-bond network</div>
+        <div class="emit-sub"><span class="emit-medal emit-timeline">Near-infrared emission from peptides</span><br>A change in hydrogen bonding shifts the emission wavelength.</div>
         <div class="emit-stage">
           <span class="emit-loop">⟳ loop</span>
           <video class="emit-video" autoplay loop muted playsinline preload="metadata" aria-label="Peptide methylation hydrogen-bond disruption and red-shifted emission animation">
@@ -228,7 +236,7 @@ var _hmt = _hmt || [];
 
     <!-- ============ Discovery 2 ============ -->
     <div class="section-head reveal disc2-head">
-      <h2 class="section-title"><span class="title-num">2</span>Excited-State Dynamics of Heteroatom-Rich Clusters<span class="zh zh-block">富杂原子团簇的激发态动力学</span></h2>
+      <h2 class="section-title"><span class="title-num">2</span>Excited states in heteroatom-rich clusters<span class="zh zh-block">富杂原子团簇的激发态动力学</span></h2>
     </div>
     <div class="disc2-stage reveal">
       <span class="emit-loop">⟳ loop</span>
@@ -239,7 +247,7 @@ var _hmt = _hmt || [];
 
     <!-- ============ Discovery 3 ============ -->
     <div class="section-head reveal disc3-head">
-      <h2 class="section-title"><span class="title-num">3</span>First Proposal and Validation of the Cluster-Chemiluminescence Concept<span class="zh zh-block">簇化学发光概念的首次提出与验证</span></h2>
+      <h2 class="section-title"><span class="title-num">3</span>How chemical reactions light up clusters<span class="zh zh-block">簇化学发光概念的首次提出与验证</span></h2>
     </div>
     <div class="disc3-stage reveal">
       <span class="emit-loop">⟳ loop</span>
@@ -254,7 +262,7 @@ var _hmt = _hmt || [];
 <section class="section" id="honors">
   <div class="wrap">
     <div class="section-head reveal">
-      <div class="kicker">Academic Honors</div>
+
       <h2 class="section-title">Honors &amp; Awards<span class="zh">荣誉与奖励</span></h2>
     </div>
     <div class="honors-grid">
@@ -280,14 +288,18 @@ var _hmt = _hmt || [];
 <section class="section" id="publications">
   <div class="wrap">
     <div class="section-head reveal">
-      <div class="kicker">Publications</div>
+
       <h2 class="section-title">Publications<span class="zh">论文发表</span></h2>
-      <p class="section-sub"><span data-publication-total>54</span> publications, including reviews, perspectives and work in press · 29 as first or corresponding author in <em>Nat. Chem.</em>, <em>Nat. Rev. Chem.</em>, <em>JACS</em>, <em>Angew. Chem.</em>, <em>Chem</em>, <em>Nat. Commun.</em> and more.</p>
+      <p class="section-sub"><span data-publication-total>54</span> publications, including reviews, perspectives and papers in press. <a href="https://scholar.google.com/citations?user=pMjAS_4AAAAJ" target="_blank" rel="noopener">Google Scholar ↗</a></p>
     </div>
 
 
     <!-- full list -->
     <div style="margin-top:36px">
+      <div class="pub-tools">
+        <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="find-paper" type="search" placeholder="Title, author, journal or DOI" aria-label="Search all publications by title, author, journal or DOI"></label>
+        <span id="matches" aria-live="polite"></span>
+      </div>
       <div class="pub-tabs reveal">
         <button class="pub-tab active" data-tab="tab2026" aria-controls="tab2026" aria-pressed="true">2026 – Present<span class="cnt">16</span></button>
         <button class="pub-tab" data-tab="tab2025" aria-controls="tab2025" aria-pressed="false">2025 &amp; Earlier<span class="cnt">38</span></button>
@@ -1112,7 +1124,7 @@ var _hmt = _hmt || [];
 <section class="section" id="academic">
   <div class="wrap">
     <div class="section-head reveal">
-      <div class="kicker">Academic Activities</div>
+
       <h2 class="section-title">Academic Activities<span class="zh">学术活动</span></h2>
     </div>
     <div class="acad-row">
@@ -1145,8 +1157,8 @@ var _hmt = _hmt || [];
 <section class="section" id="members">
   <div class="wrap">
     <div class="section-head reveal">
-      <div class="kicker">Research Members</div>
-      <h2 class="section-title">Research Members<span class="zh">研究成员</span></h2>
+
+      <h2 class="section-title">Research group<span class="zh">研究成员</span></h2>
     </div>
     <figure class="members-fig reveal">
       <img src="assets/acad-jlnu.jpg" alt="Research group photo at Jilin Normal University" loading="lazy">
@@ -1159,9 +1171,9 @@ var _hmt = _hmt || [];
 <section class="section" id="gallery">
   <div class="wrap">
     <div class="section-head reveal">
-      <div class="kicker">Gallery</div>
-      <h2 class="section-title">Life in Pictures<span class="zh">生活剪影</span></h2>
-      <p class="section-sub">"Life is nothing but an electron looking for a place to rest." — some memorable moments along the way.</p>
+
+      <h2 class="section-title">Life in pictures<span class="zh">生活剪影</span></h2>
+      <p class="section-sub">Light outside the lab, caught in passing. <span lang="zh-CN">实验室之外，也在追光。</span></p>
     </div>
     <div class="gallery reveal" id="galleryBox"></div>
   </div>
@@ -1171,9 +1183,9 @@ var _hmt = _hmt || [];
 <section class="section" id="contact">
   <div class="wrap">
     <div class="section-head reveal">
-      <div class="kicker">Contact</div>
+
       <h2 class="section-title">Contact<span class="zh">联系方式</span></h2>
-      <p class="section-sub">I welcome opportunities for academic exchange and research collaboration.</p>
+      <p class="section-sub">If you’re working on a related question or have an idea for a collaboration, I’d be glad to hear from you.</p>
     </div>
     <div class="contact-grid">
       <div style="display:flex; flex-direction:column; gap:14px">
@@ -1191,7 +1203,7 @@ var _hmt = _hmt || [];
         </div>
       </div>
       <div class="card form reveal d1" style="padding:26px">
-        <h3 style="font-size:18px; margin-bottom:4px">Leave a Message</h3>
+        <h3 style="font-size:18px; margin-bottom:4px">Write to me</h3>
         <form id="msgForm">
           <label for="fName">Name</label>
           <input type="text" id="fName" name="name" placeholder="Your name" required>
@@ -1199,7 +1211,7 @@ var _hmt = _hmt || [];
           <input type="email" id="fEmail" name="email" placeholder="your@email.com" required>
           <label for="fMsg">Message</label>
           <textarea id="fMsg" name="message" rows="5" placeholder="Tell me what you think…" required></textarea>
-          <button type="submit" class="btn btn-primary">Submit</button>
+          <button type="submit" class="btn btn-primary">Open email draft ↗</button>
         </form>
         <p class="form-note">Submitting opens your email client with the message addressed to xiongzuping@ust.hk.</p>
       </div>
@@ -1219,23 +1231,23 @@ var _hmt = _hmt || [];
       <span class="sc-dot">·</span>
       <span class="sc-item"><span class="sc-num" id="scToday">–</span> today</span>
       <span class="sc-dot">·</span>
-      <a class="sc-link" href="/stats.html">stats</a>
+      <a class="sc-link" href="stats.html">stats</a>
     </div>
   </div>
 </footer>
 
 <!-- lightbox -->
-<div class="lightbox" id="lightbox" aria-hidden="true">
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Gallery photo" aria-modal="true" aria-hidden="true">
   <img src="" alt="preview" id="lbImg">
   <div class="lb-cap" id="lbCap"></div>
-  <div class="lb-close" id="lbClose">×</div>
+  <button type="button" class="lb-close" id="lbClose" aria-label="Close photo">×</button>
 </div>
 
 <script src="js/counter-config.js"></script>
-<script src="js/main.js?v=20261118f"></script>
-<script src="js/publications.js"></script>
+<script src="js/main.js?v=20261216"></script>
+<script src="js/publications.js?v=20261216"></script>
 <script src="js/oligo-model.js?v=20261117d"></script>
 <script type="module" src="js/oligo-scene.js?v=20261118f"></script>
-<script src="js/chemical-atmosphere.js?v=20261118h" defer></script>
+
 </body>
 </html>
