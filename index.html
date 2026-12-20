@@ -10,6 +10,7 @@
 <link rel="preload" as="font" crossorigin href="assets/fonts/manrope-latin.woff2" type="font/woff2">
 <link rel="preload" as="image" href="assets/filaments.webp">
 <link rel="stylesheet" href="css/spectrum.css?v=4">
+<link rel="stylesheet" href="css/citations.css">
 <link rel="stylesheet" href="css/molecule-viewer.css?v=2">
 <!-- Baidu Tongji analytics -->
 <script>
@@ -308,6 +309,10 @@ var _hmt = _hmt || [];
       <div class="pub-tools">
         <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input id="find-paper" type="search" placeholder="Title, author, journal or DOI" aria-label="Search all publications by title, author, journal or DOI"></label>
         <span id="matches" aria-live="polite"></span>
+        <button type="button" id="export-papers" aria-haspopup="dialog" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+          <span>Export all</span>
+        </button>
       </div>
       <div class="pub-tabs reveal">
         <button class="pub-tab active" data-tab="tab2026" aria-controls="tab2026" aria-pressed="true">2026 – Present<span class="cnt">16</span></button>
@@ -1245,6 +1250,44 @@ var _hmt = _hmt || [];
   </div>
 </footer>
 
+<!-- Citation controls are populated from the existing publication entries. -->
+<template id="cite-action">
+  <button type="button" class="cite-paper" aria-haspopup="dialog">
+    <svg aria-hidden="true" viewBox="0 0 20 16" fill="currentColor"><path d="M1 9C1 4.9 3.1 2.1 7.2 1l.8 2.3C5.5 4.2 4.4 5.6 4.3 8H8v7H1zm10 0c0-4.1 2.1-6.9 6.2-8l.8 2.3c-2.5.9-3.6 2.3-3.7 4.7H18v7h-7z"/></svg>
+    Cite
+  </button>
+</template>
+<dialog id="cite-dialog" aria-labelledby="cite-heading">
+  <div class="cite-panel">
+    <div class="cite-heading-row">
+      <h2 id="cite-heading">Cite this paper</h2>
+      <button type="button" id="cite-close" aria-label="Close citation dialog">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </div>
+    <div class="cite-formats" role="group" aria-label="Citation format">
+      <button type="button" data-format="text" aria-pressed="true">Reference</button>
+      <button type="button" data-format="bib" aria-pressed="false">BibTeX</button>
+      <button type="button" data-format="ris" aria-pressed="false">RIS</button>
+    </div>
+    <div id="cite-preview" tabindex="0" role="region" aria-label="Citation preview"></div>
+    <div class="cite-info">
+      <span id="cite-message" role="status"></span>
+      <button type="button" id="cite-doi">Copy DOI</button>
+    </div>
+    <div class="cite-actions">
+      <button type="button" id="cite-download">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        <span>Download</span>
+      </button>
+      <button type="button" id="cite-copy">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></svg>
+        <span>Copy citation</span>
+      </button>
+    </div>
+  </div>
+</dialog>
+
 <!-- lightbox -->
 <div class="lightbox" id="lightbox" role="dialog" aria-label="Gallery photo" aria-modal="true" aria-hidden="true">
   <img src="" alt="preview" id="lbImg">
@@ -1255,6 +1298,7 @@ var _hmt = _hmt || [];
 <script src="js/counter-config.js"></script>
 <script src="js/main.js?v=20261216"></script>
 <script src="js/publications.js?v=20261216"></script>
+<script src="js/citations.js"></script>
 <script type="module" src="js/photons.js"></script>
 <script src="js/oligo-model.js?v=20261117d"></script>
 <script type="module" src="js/oligo-scene.js?v=20261118f"></script>
