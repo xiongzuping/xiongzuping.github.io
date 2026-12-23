@@ -10,7 +10,7 @@
   const download = document.getElementById('cite-download');
   const message = document.getElementById('cite-message');
   const exportButton = document.getElementById('export-papers');
-
+  const search = document.getElementById('find-paper');
   const template = document.getElementById('cite-action');
   const papers = [...list.querySelectorAll('article.paper')];
 
@@ -230,15 +230,15 @@
     meta.append(actions);
   }
 
-  // Export the same records the current year, scope and text filters show.
+  // The search spans both tabs. Without a query the export explicitly covers all years.
   const results = () => papers.filter(paper => !paper.hidden);
   function updateExport() {
     const count = results().length;
     exportButton.hidden = !count;
-    exportButton.querySelector('span').textContent = count !== papers.length
+    exportButton.querySelector('span').textContent = search.value.trim()
       ? 'Export ' + count + (count === 1 ? ' result' : ' results') : 'Export all ' + count;
   }
   exportButton.addEventListener('click', () => openCitations(results(), true));
-  list.addEventListener('paperschange', updateExport);
+  search.addEventListener('input', updateExport);
   updateExport();
 })();

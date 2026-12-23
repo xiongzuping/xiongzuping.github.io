@@ -2,17 +2,7 @@
 
 多肽组装主题静态个人学术主页。线上地址：**https://xiongzuping.com/**（旧地址 xiongzuping.github.io 自动 301 跳转到新域名）。
 
-## 2026-12-24 研究图解与论文检索
-
-`index.html` 中的三张研究图解各自链接到对应的论文条目。调整论文顺序时保留各条目的 `id`，以保证站内链接有效。
-
-- [JACS 核壳聚合物](https://doi.org/10.1021/jacs.6c09727)的图形说明链堆积与发光的关系。线条仅表示聚合物链的示意构型。
-- [Chem 圆偏振发光](https://doi.org/10.1016/j.chempr.2025.102858)的螺旋线表示偏振。610 nm 和约 0.20 分别为文献给出的发射波长和发光不对称因子。
-- [Nature Communications 光开关研究](https://www.nature.com/articles/s41467-026-76182-3)的图 2 及对应正文报告了 1 mM 溶液中反式酮式异构体的生成动力学。图中 3Ph-IMP 与 An-IMP 的时间常数分别为 41.41 ps 和 21.43 ps，两个柱条共用零点和线性刻度。
-
-三维模型追踪链 1 Gly3 和链 2 Sar6 之间的几何关系。读数与三维标记使用同一组坐标及筛选条件。构型 27 和 28 用于演示 140° 的角度阈值。滑块没有时间单位。替换模型时应一并核对 `js/oligo-scene.js` 中追踪的原子编号。
-
-## 2026-11-18 化学背景与光场（历史记录）
+## 2026-11-18 化学背景与光场（当前版本）
 
 新增 `css/chemical-atmosphere.css`、`js/chemical-atmosphere.js` 和 `assets/oligo-trace.svg`。背景采用青蓝与紫色柔光、稀疏点阵和寡肽骨架线稿；各内容区域使用不同深浅的背景，正文卡片保留较暗底色。
 
@@ -170,8 +160,7 @@ chemsci-2021-photochromism.svg aom-2021-silole.svg            analchem-2021-hof.
 
 ## 常见修改
 
-- 编辑 `index.html` 内的论文时，将每条 `article.paper` 放在对应年份的 `.pub-year` 标题后。作者角色来自 `.tag.first` 与 `.tag.corr`，代表作来自 `.tag.star`。待刊状态取自期刊元数据中的 `In press`。
-- `js/publications.js` 自动汇总年份和论文数量。需要支持新的期刊全名检索时，可在 `journals` 中补上期刊简称及全名。`js/citations.js` 仅批量导出当前匹配的论文。
+- **改论文/加论文**：编辑 `index.html` 中 `#tab2026` / `#tab2025` 内的 `<article class="paper">` 卡片；年份小标题 `# 篇数` 需同步更新。
 - **换头像**：覆盖 `assets/portrait.jpg`。
 - **改文字**：直接编辑 `index.html` 对应区块。
 
