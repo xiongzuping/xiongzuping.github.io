@@ -113,6 +113,7 @@ function createStudio() {
     const shift = poses[i].translation.clone().lerp(poses[i + 1].translation, t);
     return [atoms.map((a) => a.xyz.slice()), atoms.map((a) => v(a.xyz).applyQuaternion(q).add(shift).toArray())];
   }
+  const bondAngle = (D, H, A) => THREE.MathUtils.radToDeg(v(D).sub(v(H)).angleTo(v(A).sub(v(H))));
   function evaluate(molecules) {
     const hbonds = [], contacts = [], excluded = new Set();
     for (let dc = 0; dc < 2; dc++) for (let ac = 0; ac < 2; ac++) {
@@ -121,8 +122,7 @@ function createStudio() {
         const D = molecules[dc][d], H = molecules[dc][h], A = molecules[ac][a];
         const hd = dist(H, A), dd = dist(D, A);
         if (hd > 2.6 || dd > 3.5 || hd < 1.6) continue;
-        const u = v(D).sub(v(H)), w = v(A).sub(v(H));
-        const angle = THREE.MathUtils.radToDeg(u.angleTo(w));
+        const angle = bondAngle(D, H, A);
         if (angle >= 140) {
           hbonds.push({ donorCopy: dc, acceptorCopy: ac, d, h, a, hDistance: hd, dDistance: dd, angle, scope: dc === ac ? 'intra' : 'inter' });
           excluded.add(contactKey(dc, d, ac, a));
@@ -139,6 +139,15 @@ function createStudio() {
       }
     }
     return { molecules, hbonds, contacts };
+  }
+  // Gly3 amide (chain 1) and Sar6 carbonyl (chain 2). Use the exact same
+  // classifications as the dashed lines, even near a rounding boundary.
+  const glyN = index(10), glyH = index(38), sarO = index(27);
+  function trackedPair({ molecules, hbonds, contacts }) {
+    const N = molecules[0][glyN], H = molecules[0][glyH], O = molecules[1][sarO];
+    const bond = hbonds.some((b) => b.donorCopy === 0 && b.acceptorCopy === 1 && b.d === glyN && b.h === glyH && b.a === sarO);
+    const contact = contacts.some((c) => c.aCopy === 0 && c.bCopy === 1 && c.a === glyN && c.b === sarO);
+    return { hDistance: dist(H, O), nDistance: dist(N, O), angle: bondAngle(N, H, O), kind: bond ? 'hbond' : contact ? 'contact' : 'outside' };
   }
   const radii = { H: 1.2, C: 1.70, N: 1.55, O: 1.52, S: 1.8 };
   function clashes(configuration) {
@@ -307,6 +316,29 @@ function createStudio() {
   const resetButton = document.getElementById('field-replay');
   const inspector = document.getElementById('atom-inspector');
   const modeButtons = [...document.querySelectorAll('[data-lab-mode]')];
+  const pairPanel = document.createElement('div');
+  pairPanel.id = 'pair-readout';
+  pairPanel.setAttribute('role', 'group');
+  pairPanel.setAttribute('aria-label', 'Gly3 on chain 1 and Sar6 on chain 2');
+  pairPanel.innerHTML = `
+    <div class="pair-identity">
+      <span>Chain 1 → Chain 2</span>
+      <strong>Gly3 N–H···O(Sar6)</strong>
+      <span id="pair-status"></span>
+    </div>
+    <dl class="pair-metrics">
+      <div><dt>H···O</dt><dd id="pair-ho"></dd></div>
+      <div><dt>N···O</dt><dd id="pair-no"></dd></div>
+      <div><dt>N–H···O</dt><dd id="pair-angle"></dd></div>
+    </dl>
+    <div class="pair-presets" role="group" aria-labelledby="pair-compare">
+      <span id="pair-compare">Compare at the 140° cutoff</span>
+      <button type="button" data-pair-pose="27" aria-pressed="false">Pose 27</button>
+      <button type="button" data-pair-pose="28" aria-pressed="false">Pose 28</button>
+    </div>`;
+  viewport.closest('.oligo-visual')?.querySelector('.oligo-dock')?.append(pairPanel);
+  const pairButtons = [...pairPanel.querySelectorAll('[data-pair-pose]')];
+  const pairLabels = { hbond: 'Hydrogen bond', contact: 'Other N/O contact', outside: 'Outside contact range' };
   const names = { C: 'Carbon', N: 'Nitrogen', O: 'Oxygen', H: 'Hydrogen', S: 'Sulfur' };
   function counts() {
     const intraHBonds = state.hbonds.filter((b) => b.scope === 'intra').length, intraContacts = state.contacts.filter((b) => b.scope === 'intra').length;
@@ -319,6 +351,23 @@ function createStudio() {
     document.body.classList.add('field-ready', 'oligo-ready'); document.body.dataset.fieldPhase = phase;
     const text = (id, value) => { const el = document.getElementById(id); if (el && el.textContent !== value) el.textContent = value; };
     text('hbond-count', String(c.hbonds)); text('contact-count', String(c.contacts));
+    const pair = trackedPair(state);
+    if (pairPanel.dataset.state !== pair.kind) {
+      pairPanel.dataset.state = pair.kind;
+      text('pair-status', pairLabels[pair.kind]);
+    }
+    text('pair-ho', `${pair.hDistance.toFixed(2)} Å`);
+    text('pair-no', `${pair.nDistance.toFixed(2)} Å`);
+    text('pair-angle', `${pair.angle.toFixed(2)}°`);
+    const activePose = paused && pairButtons.find((button) => Number(button.dataset.pairPose) === arrangement);
+    for (const button of pairButtons) {
+      const pressed = String(button === activePose);
+      if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+    }
+    // Only announce a selected pose, never each frame of playback.
+    text('interaction-limit', activePose
+      ? `Pose ${arrangement}. ${pairLabels[pair.kind]}. Angle ${pair.angle.toFixed(2)} degrees. H to O ${pair.hDistance.toFixed(2)} angstroms. N to O ${pair.nDistance.toFixed(2)} angstroms.`
+      : '');
     text('contact-scope', `Within chains: ${c.intraHBonds + c.intraContacts} · Between chains: ${c.interHBonds + c.interContacts}`);
     text('field-phase', { hbond: 'Hydrogen-bond alignment', contacts: 'Alternative close contacts', mixed: 'Competing & coexisting', separated: 'Rearranging the assembly' }[phase]);
     if (output) output.textContent = `${Math.round(arrangement)} / 100`;
@@ -463,7 +512,13 @@ function createStudio() {
     refresh(); reconcile();
   }
   modeButtons.forEach((button) => button.addEventListener('click', () => setMode(button.dataset.labMode)));
-  if (slider) slider.addEventListener('input', () => { arrangement = clamp(Number(slider.value), 0, 100); paused = true; mode = 'manual'; refresh(); reconcile(); });
+  function setArrangement(value) {
+    arrangement = clamp(Number(value), 0, 100); paused = true; mode = 'manual';
+    if (slider) slider.value = String(arrangement);
+    refresh(); reconcile();
+  }
+  if (slider) slider.addEventListener('input', () => setArrangement(slider.value));
+  pairButtons.forEach((button) => button.addEventListener('click', () => setArrangement(button.dataset.pairPose)));
   if (pauseButton) pauseButton.addEventListener('click', () => {
     paused = !paused;
     if (!paused) { mode = 'auto'; elapsed = Math.acos(clamp(1 - arrangement / 50, -1, 1)) * 24 / (2 * Math.PI); }
@@ -568,6 +623,7 @@ function createStudio() {
         molecules: state.molecules.map((positions, copy) => ({ copy, atoms: positions.map((xyz, i) => ({ id: atoms[i].id, element: atoms[i].element, xyz, role: atoms[i].role })) })),
         hbonds: state.hbonds.map((h) => ({ scope: h.scope, donor: [h.donorCopy, atoms[h.d].id], hydrogen: [h.donorCopy, atoms[h.h].id], acceptor: [h.acceptorCopy, atoms[h.a].id], hADistance: h.hDistance, dADistance: h.dDistance, angle: h.angle })),
         contacts: state.contacts.map((c) => ({ scope: c.scope, a: [c.aCopy, atoms[c.a].id], b: [c.bCopy, atoms[c.b].id], distance: c.distance })),
+        trackedPair: trackedPair(state),
         counts: counts(), clashes: collisions, pickableAtoms: pickableAtoms(), webgl: { version: renderer.capabilities.isWebGL2 ? 2 : 1, drawCalls: renderer.info.render.calls, renderPath, coarsePointer, compactProfile, floatColorRenderable, requestedSamples, samples: renderPath === 'hdr' ? hdrSamples : 0, pixelRatio: renderer.getPixelRatio(), resizeCount, contextLost, contextRestores, postprocessingTargets: renderPath === 'hdr' ? 'RGBA16F' : 'none' }
       };
     }

@@ -1,72 +1,133 @@
-/* Keep the published totals and year labels in step with the paper cards. */
+/* Build the search index from the same records used for citations. */
 (() => {
   const list = document.getElementById("publications");
-  const tabs = Array.from(list.querySelectorAll(".pub-tab[data-tab]"));
-  let total = 0;
-
-  for (const tab of tabs) {
-    const group = document.getElementById(tab.dataset.tab);
-    const papers = group.querySelectorAll("article.paper").length;
-    total += papers;
-    tab.querySelector(".cnt").textContent = String(papers);
-
-    for (const heading of group.querySelectorAll(".pub-year")) {
-      let yearCount = 0;
-      for (let item = heading.nextElementSibling; item && !item.matches(".pub-year"); item = item.nextElementSibling) {
-        if (item.matches("article.paper")) yearCount++;
-      }
-      heading.querySelector("span").textContent = yearCount + (yearCount === 1 ? " paper" : " papers");
-    }
-
-    tab.addEventListener("click", () => {
-      for (const button of tabs) button.setAttribute("aria-pressed", String(button === tab));
-    });
+  const filters = document.getElementById("paper-filters");
+  const search = document.getElementById("find-paper");
+  const year = document.getElementById("paper-year");
+  const feedback = document.getElementById("matches");
+  const clear = document.getElementById("clear-papers");
+  const compact = document.getElementById("paper-view");
+  const scopes = [...filters.querySelectorAll("[data-scope]")];
+  const groups = [];
+  // Keep the abbreviated citation style while accepting full journal titles.
+  const journals = {
+    "Nat. Chem.": "Nature Chemistry",
+    "J. Am. Chem. Soc.": "Journal of the American Chemical Society JACS",
+    "Nat. Commun.": "Nature Communications",
+    "Chem. Soc. Rev.": "Chemical Society Reviews",
+    "Chem. Asian J.": "Chemistry An Asian Journal",
+    "Chem. Sci.": "Chemical Science",
+    "CCS Chem.": "CCS Chemistry",
+    "Chem. Mater.": "Chemistry of Materials",
+    "ACS Appl. Mater. Interfaces": "ACS Applied Materials Interfaces",
+    "Mater. Today Bio": "Materials Today Bio",
+    "Adv. Healthcare Mater.": "Advanced Healthcare Materials",
+    "Polym. Chem.": "Polymer Chemistry",
+    "Sci. China Chem.": "Science China Chemistry",
+    "Angew. Chem. Int. Ed.": "Angewandte Chemie International Edition",
+    "Adv. Funct. Mater.": "Advanced Functional Materials",
+    "Nat. Rev. Chem.": "Nature Reviews Chemistry",
+    "ACS Materials Lett.": "ACS Materials Letters",
+    "J. Mater. Chem. A": "Journal of Materials Chemistry A",
+    "Nat. Photonics": "Nature Photonics",
+    "Mater. Horiz.": "Materials Horizons",
+    "Chem. Eng. J.": "Chemical Engineering Journal",
+    "Biosens. Bioelectron.": "Biosensors and Bioelectronics",
+    "Anal. Chem.": "Analytical Chemistry",
+    "Org. Chem. Front.": "Organic Chemistry Frontiers",
+    "Photonics Res.": "Photonics Research",
+    "Chem. Commun.": "Chemical Communications",
+    "J. Mater. Chem. C": "Journal of Materials Chemistry C",
+    "Adv. Opt. Mater.": "Advanced Optical Materials"
+  };
+  const normalize = text => text.normalize("NFKD").replace(/\p{M}/gu, "")
+    .replace(/[‐‑‒–—−]/g, "-").toLowerCase();
+  const journalKeys = new Map();
+  for (const [short, full] of Object.entries(journals)) {
+    journalKeys.set(normalize(short), short);
+    journalKeys.set(normalize(full), short);
   }
+  journalKeys.set("journal of the american chemical society", "J. Am. Chem. Soc.");
+  journalKeys.set("jacs", "J. Am. Chem. Soc.");
+  let total = 0;
+  let scope = "all";
 
+  for (const heading of list.querySelectorAll(".pub-year")) {
+    const label = heading.querySelector("b").textContent.trim();
+    const rows = [];
+    if (/^\d{4}$/.test(label)) year.add(new Option(label, label));
+    for (let paper = heading.nextElementSibling; paper?.matches(".paper"); paper = paper.nextElementSibling) {
+      const meta = paper.querySelector(".paper-meta");
+      const doi = meta.querySelector(".doi")?.href || "";
+      const journal = meta.querySelector("b")?.textContent.trim();
+      const text = normalize([journals[journal], paper.querySelector(".paper-title").textContent,
+        paper.querySelector(".paper-authors").textContent, meta.firstElementChild.textContent, doi].join(" "));
+      const tags = new Set(["all"]);
+      for (const tag of meta.querySelectorAll(".tag")) {
+        for (const name of ["first", "corr", "star"]) if (tag.classList.contains(name)) tags.add(name);
+      }
+      if (/in press/i.test(meta.firstElementChild.textContent)) tags.add("press");
+      rows.push({paper, journal, text, tags});
+    }
+    total += rows.length;
+    groups.push({heading, label, rows});
+    const back = document.createElement("a");
+    back.href = "#paper-filters";
+    back.textContent = "Filters ↑";
+    heading.append(back);
+  }
   for (const label of document.querySelectorAll("[data-publication-total]")) {
     label.textContent = String(total);
   }
 
-  // The search spans both year tabs. Clearing it restores the previous tab.
-  const search = document.getElementById("find-paper");
-  const feedback = document.getElementById("matches");
-  const rows = [...list.querySelectorAll("article.paper")].map(paper => {
-    const doi = paper.querySelector(".doi")?.href || "";
-    return { paper, text: (paper.textContent + " " + doi).toLowerCase() };
-  });
   function filterPapers() {
-    const query = search.value.toLowerCase().trim();
-    const terms = query.split(/\s+/);
-    list.classList.toggle("searching", !!query);
+    const query = normalize(search.value.trim());
+    const exactJournal = journalKeys.get(query);
+    const terms = query.split(/\s+/).filter(term => term !== "&");
     let count = 0;
-    for (const {paper, text} of rows) {
-      paper.hidden = !terms.every(term => text.includes(term));
-      if (!paper.hidden) count++;
-    }
-    for (const year of list.querySelectorAll(".pub-year")) {
+    for (const {heading, label, rows} of groups) {
       let visible = 0;
-      for (let p = year.nextElementSibling; p && p.matches(".paper"); p = p.nextElementSibling) {
-        if (!p.hidden) visible++;
+      for (const {paper, journal, text, tags} of rows) {
+        const match = exactJournal ? journal === exactJournal : terms.every(term => text.includes(term));
+        paper.hidden = (year.value !== "" && label !== year.value) || !tags.has(scope) || !match;
+        if (!paper.hidden) visible++;
       }
-      year.hidden = !visible;
-      year.querySelector("span").textContent = visible === 1 ? "1 paper" : visible + " papers";
+      heading.hidden = visible === 0;
+      if (label === "In press") heading.querySelector("b").textContent = scope === "press" ? "Year pending" : label;
+      heading.querySelector("span").textContent = visible === 1 ? "1 paper" : visible + " papers";
+      count += visible;
     }
-    feedback.textContent = query ? (count ? count + " of " + total + " publications" : "No matches. Try another title, name or DOI.") : "";
+    for (const button of scopes) button.setAttribute("aria-pressed", String(button.dataset.scope === scope));
+    clear.hidden = !query && !year.value && scope === "all";
+    feedback.textContent = count ? (clear.hidden ? total + " publications" : count + " of " + total + " publications") : "No matching papers";
+    list.dispatchEvent(new Event("paperschange"));
   }
+  function resetFilters() {
+    year.value = "";
+    search.value = "";
+    scope = "all";
+    filterPapers();
+  }
+  for (const button of scopes) button.addEventListener("click", () => {
+    scope = button.dataset.scope;
+    filterPapers();
+  });
+  compact.addEventListener("click", () => {
+    compact.setAttribute("aria-pressed", String(list.classList.toggle("compact")));
+  });
+  clear.addEventListener("click", () => {
+    resetFilters();
+    search.focus({ preventScroll: true });
+  });
   search.addEventListener("input", filterPapers);
+  year.addEventListener("change", filterPapers);
+  filters.hidden = false;
   filterPapers();
 
-  // Expose a hidden year before the browser follows a paper-specific link.
   function revealPaper(id) {
     const paper = document.getElementById(id);
-    const group = paper && paper.closest(".pub-group");
-    if (!group) return;
-    if (search.value) {
-      search.value = "";
-      filterPapers();
-    }
-    const tab = tabs.find(button => button.dataset.tab === group.id);
-    if (tab && !group.classList.contains("active")) tab.click();
+    if (!paper?.matches("#publications article.paper")) return;
+    if (paper.hidden) resetFilters();
     paper.scrollIntoView({ behavior: "instant", block: "start" });
   }
   document.addEventListener("click", event => {

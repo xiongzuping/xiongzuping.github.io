@@ -92,17 +92,37 @@
     if (compactNav.matches && !nav.contains(event.target) && !links.hidden) setMenu(false);
   });
 
-  /* ---------------- scrollspy ---------------- */
-  const spy = new IntersectionObserver((entries) => {
-    entries.forEach(e => {
-      if (!e.isIntersecting) return;
-      const id = e.target.id;
-      links.querySelectorAll("a").forEach(a =>
-        a.classList.toggle("active", a.getAttribute("href") === "#" + id)
-      );
-    });
-  }, { rootMargin: "-40% 0px -55% 0px" });
-  document.querySelectorAll("section[id], header[id]").forEach(s => spy.observe(s));
+  /* Use viewport height for the reading position, including on widescreen displays. */
+  const sections = [...document.querySelectorAll("header[id], main > section[id]")];
+  const navItems = [...links.querySelectorAll("a")];
+  let current, queued = false;
+  function trackSection() {
+    queued = false;
+    const line = nav.offsetHeight + innerHeight * .17;
+    let id;
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top > line) break;
+      id = section.id;
+    }
+    if (id === "molecule") id = "research";
+    if (scrollY + innerHeight >= document.documentElement.scrollHeight - 2) id = "contact";
+    if (current === id) return;
+    current = id;
+    for (const link of navItems) {
+      const active = link.hash === "#" + id;
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  function scheduleTrack() {
+    if (!queued) requestAnimationFrame(trackSection);
+    queued = true;
+  }
+  addEventListener("scroll", scheduleTrack, {passive:true});
+  addEventListener("resize", scheduleTrack);
+  new ResizeObserver(scheduleTrack).observe(document.body);
+  trackSection();
 
   /* ---------------- reveal ---------------- */
   const revealObs = new IntersectionObserver((entries) => {
@@ -112,22 +132,37 @@
   }, { threshold: 0.12 });
   document.querySelectorAll(".reveal").forEach(el => revealObs.observe(el));
 
-  /* ---------------- emission videos: play only while on screen ---------------- */
-  const emitVids = document.querySelectorAll(".emit-video");
-  if (emitVids.length) {
-    const vidObs = new IntersectionObserver((entries) => {
-      entries.forEach(e => {
-        const v = e.target;
-        if (e.isIntersecting) {
-          const p = v.play();
-          if (p && typeof p.catch === "function") p.catch(() => {});
-        } else {
-          v.pause();
-        }
-      });
-    }, { threshold: 0.12 });
-    emitVids.forEach(v => vidObs.observe(v));
+  /* Keep native controls usable and remember when a viewer pauses a clip. */
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const clips = document.querySelectorAll(".emit-video");
+  const visibleClips = new Set();
+  const userPaused = new Set();
+  function syncClip(clip) {
+    if (!visibleClips.has(clip) || document.hidden) {
+      clip.pause();
+    } else if (!motion.matches && !userPaused.has(clip)) {
+      clip.play().catch(() => {}); // Browser autoplay rules may require a click.
+    }
   }
+  const videoObserver = new IntersectionObserver(entries => {
+    for (const { target, intersectionRatio } of entries) {
+      if (intersectionRatio >= .12) visibleClips.add(target);
+      else visibleClips.delete(target);
+      syncClip(target);
+    }
+  }, { threshold: .12 });
+  clips.forEach(clip => {
+    clip.addEventListener("pause", () => {
+      if (visibleClips.has(clip) && !document.hidden && !motion.matches) userPaused.add(clip);
+    });
+    clip.addEventListener("play", () => userPaused.delete(clip));
+    videoObserver.observe(clip);
+  });
+  motion.addEventListener("change", () => clips.forEach(clip => {
+    if (motion.matches) clip.pause();
+    else syncClip(clip);
+  }));
+  document.addEventListener("visibilitychange", () => clips.forEach(syncClip));
 
   /* ---------------- counters ---------------- */
   const counterObs = new IntersectionObserver((entries) => {
@@ -144,15 +179,7 @@
   }, { threshold: 0.6 });
   document.querySelectorAll(".num[data-count]").forEach(el => counterObs.observe(el));
 
-  /* ---------------- publication tabs ---------------- */
-  document.querySelectorAll(".pub-tab[data-tab]").forEach(tab => {
-    tab.addEventListener("click", () => {
-      document.querySelectorAll(".pub-tab[data-tab]").forEach(t => t.classList.remove("active"));
-      document.querySelectorAll(".pub-group").forEach(g => g.classList.remove("active"));
-      tab.classList.add("active");
-      document.getElementById(tab.dataset.tab).classList.add("active");
-    });
-  });
+
 
   /* ---------------- gallery ---------------- */
   const gBox = document.getElementById("galleryBox");
