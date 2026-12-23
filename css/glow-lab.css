@@ -31,11 +31,26 @@
 #glow-level{font-size:.87em;letter-spacing:.07em;text-transform:uppercase;color:#b5d5ff}
 #glow-score{padding-left:18px;border-left:1px solid var(--line);color:white}
 #glow-streak{color:#7efff1}
-#glow-lives{margin-left:auto;color:#ffbb95;font-size:18px;letter-spacing:.13em;white-space:nowrap}
+#glow-lives{margin-left:auto;color:#ffbb95;font-size:18px;letter-spacing:.06em;white-space:nowrap}
 #glow-lives span{color:#94afdb7a}
-.pin-field{position:relative}
+.pin-field{position:relative;isolation:isolate}
+#glow-streak{white-space:nowrap}
+#glow-score{white-space:nowrap}
+.arena-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+#glow-cover{
+  position:absolute;right:3%;bottom:5%;border:1px solid #7bebff;border-radius:24px;
+  padding:0 16px;min-height:40px;color:#fff;font-size:14px;font-weight:700;
+  background:#071936ed;box-shadow:0 2px 12px #020c25a6;touch-action:manipulation
+}
+#glow-cover:disabled{background:#192e4fdf;color:#bdd5e4;border-color:#7eb2d3;cursor:default}
+#glow-cover:not(:disabled):hover{background:#135387}
+.glow-lab[data-warning="true"] #glow-cover:not(:disabled){border-color:#ff8470;background:#902d46}
+.glow-lab[data-state="clear"] #glow-feedback{color:var(--gold);font-weight:650}
+@media(max-width:480px),(max-height:450px){
+ #glow-cover{min-height:34px;padding-inline:11px;font-size:13px}
+}
 #glow-canvas{
-  display:block;width:100%;aspect-ratio:640/356;cursor:crosshair;touch-action:none;
+  display:block;width:100%;aspect-ratio:640/356;cursor:none;touch-action:none;
   user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent
 }
 #glow-canvas:focus-visible{outline-offset:-4px}
@@ -47,10 +62,10 @@
 #glow-title{font-size:clamp(19px,1.75vw,29px);line-height:1.16;font-weight:700;color:#ffe0ab}
 #glow-note{max-width:36em;color:#eef5ff;font-size:15px;text-wrap:balance}
 .glow-lab button{justify-content:center}
-#glow-next{background:var(--gold);color:#0b1532;border-radius:32px;font-size:15px;font-weight:750;padding:0 25px;min-height:44px}
+#glow-next{background:var(--gold);color:#0b1532;border-radius:32px;font-size:15px;font-weight:750;padding:0 18px;min-height:44px}
 #glow-next:hover{background:#ffedd1}
 .pin-actions{display:flex;gap:10px;justify-content:center}
-#glow-endless{border:1px solid var(--gold);color:var(--gold);background:#08133491;border-radius:32px;font-size:15px;font-weight:700;padding:0 22px}
+#glow-endless{border:1px solid var(--gold);color:var(--gold);background:#08133491;border-radius:32px;font-size:15px;font-weight:700;padding:0 18px}
 #glow-endless:hover{background:#4a293c}
 #cover-motion:disabled,#glow-pause:disabled{opacity:.45;cursor:default}
 .pin-tools{gap:7px;min-height:53px;padding-top:7px}
@@ -105,7 +120,7 @@ html:has(#pin-dialog[open]){overflow:hidden}
  #glow-title{font-size:17px}
  #glow-next,#glow-endless{min-height:36px;font-size:13px;padding-inline:14px}
  .pin-hud{font-size:12px;gap:8px}
- #glow-lives{font-size:15px}
+ #glow-lives{font-size:14px}
  #pin-dialog{padding:7px}
  #pin-dialog .glow-head{margin-block:0 3px}
 }
