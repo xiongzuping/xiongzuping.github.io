@@ -8,8 +8,9 @@
 <meta name="theme-color" content="#030819">
 <link rel="icon" href="assets/optics.svg" type="image/svg+xml">
 <link rel="preload" as="font" crossorigin href="assets/fonts/manrope-latin.woff2" type="font/woff2">
-<link rel="preload" as="image" href="assets/filaments.webp">
+<link rel="preload" as="image" href="assets/glow-field.webp">
 <link rel="stylesheet" href="css/spectrum.css?v=6">
+<link rel="stylesheet" href="css/glow-lab.css?v=1">
 <link rel="stylesheet" href="css/citations.css">
 <link rel="stylesheet" href="css/molecule-viewer.css?v=2">
 <!-- Baidu Tongji analytics -->
@@ -48,8 +49,7 @@ var _hmt = _hmt || [];
 <!-- ================= HERO ================= -->
 <header id="home" class="hero-cover">
   <div class="filaments" aria-hidden="true">
-    <img src="assets/filaments.webp" width="1881" height="836" fetchpriority="high" alt="">
-    <canvas id="photon-field"></canvas>
+    <img src="assets/glow-field.webp" width="1881" height="836" fetchpriority="high" alt="">
   </div>
   <div class="wrap introduction">
     <p class="eyebrow">Molecular photophysics</p>
@@ -60,6 +60,33 @@ var _hmt = _hmt || [];
       <a class="primary" href="#emission">Selected work <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
       <a class="text-link" href="#publications">Publications <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </div>
+    <section class="glow-lab" id="glow-lab" aria-labelledby="glow-question" hidden>
+      <div class="glow-head">
+        <span class="glow-brand"><svg viewBox="0 0 26 24" aria-hidden="true"><circle cx="5" cy="15" r="3.5"/><circle cx="13" cy="6" r="3.5"/><circle cx="21" cy="17" r="3.5"/><path d="m7 12 4-4m4 1 4 5M9 16h7" stroke-dasharray="2 3"/></svg><span id="glow-name">Peptide glow</span></span>
+        <span id="glow-progress">1 / 3</span>
+        <a id="glow-source" href="#peptide-hydrogen-bond-paper"><span>Nature Chemistry</span><abbr>Nat. Chem.</abbr> ↓</a>
+        <button type="button" id="glow-language" lang="zh-CN">中文</button>
+      </div>
+      <h2 id="glow-question" tabindex="-1">Build a hydrogen bond</h2>
+      <div class="glow-stage">
+        <div class="glow-picture">
+          <canvas id="glow-canvas" role="img" aria-describedby="glow-formula"></canvas>
+          <div id="glow-sites" hidden></div>
+        </div>
+        <div id="glow-formula"></div>
+      </div>
+      <div class="glow-controls">
+        <div id="glow-dial">
+          <span id="glow-low" aria-hidden="true"></span>
+          <input type="range" id="glow-range" min="0" max="100" value="15" aria-describedby="glow-feedback">
+          <span id="glow-high" aria-hidden="true"></span>
+        </div>
+        <button type="button" id="glow-methyl" hidden><span aria-hidden="true">⠿</span> CH₃</button>
+        <div id="glow-result" hidden></div>
+        <button type="button" id="glow-action">Bond</button>
+      </div>
+      <p id="glow-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
+    </section>
   </div>
   <div class="wrap cover-links">
     <div class="profiles">
@@ -68,7 +95,7 @@ var _hmt = _hmt || [];
     </div>
     <div class="exhibit-links">
       <a class="model-link" href="#molecule"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12M3 7l9 5 9-5"/></svg>Explore the 3D peptide <span aria-hidden="true">↓</span></a>
-      <button id="cover-motion" type="button" hidden aria-controls="photon-field" aria-label="Pause cover animation">
+      <button id="cover-motion" type="button" hidden aria-controls="glow-canvas" aria-label="Pause molecular motion">
         <svg class="pause" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
         <svg class="play" aria-hidden="true" viewBox="0 0 24 24"><path d="m7 4 12 8-12 8Z"/></svg>
       </button>
@@ -1293,7 +1320,7 @@ var _hmt = _hmt || [];
 <script src="js/main.js?v=20261216"></script>
 <script src="js/publications.js?v=20261216"></script>
 <script src="js/citations.js"></script>
-<script type="module" src="js/photons.js"></script>
+<script type="module" src="js/glow-lab.js?v=1"></script>
 <script src="js/oligo-model.js?v=20261117d"></script>
 <script type="module" src="js/oligo-scene.js?v=20261118f"></script>
 
