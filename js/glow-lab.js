@@ -1,54 +1,50 @@
-import {createGame,W,H,step} from './glow-physics.js?v=3';
-import {createView} from './glow-view.js?v=3';
+import {createGame,W,sequence,step} from './glow-physics.js?v=4';
+import {createView} from './glow-view.js?v=4';
 
 const text={
   en:{
-    name:'Photon Arena',lang:'中文',source:'Nature Chemistry · In press · Read and cite',
-    level:'Wave',score:'Score',lives:'Health',best:'Best',hit:'Tag',
-    aim:'Hold to fire. Hit H three times for an NIR burst.',
-    rally:'Drag to aim. Take cover when you see red.',
-    burst:'NIR burst! Hold to fire without reloading.',
-    warning:'Incoming! Take cover or move with A / D.',
-    boss:'Captain! Track the H as the shield drops.',
-    cover:'Cover',safe:'Protected',charging:'Wait',
+    name:'Swordflight',lang:'中文',source:'Nature Chemistry · In press · Read and cite',
+    stage:['Gather','Thunder','Dragon'],score:'Score',lives:'Health',best:'Best',
+    play:'Take flight',aim:'Ride a flying sword and assemble a six-residue peptide.',
+    collect:'Steer through ',ring:' rings. Avoid the red flames.',
+    trial:'Fly to N–H for a hydrogen shield, or parry the lightning.',
+    fight:'Stay under the dragon to fire. Parry red orbs.',
+    charged:'Unleash the Dageng Sword Array with Q or the button.',
+    guard:'Parry',spell:'Array',cast:'Dageng Sword Array',
     pause:'Pause game',resume:'Resume',paused:'Paused',sound:'Sound effects',
-    expand:'Expand game',collapse:'Close expanded view',replay:'Play again',retry:'Retry wave',
-    clear:['Hydrogen bonds','Through-space conjugation'],
-    notes:['The H target marks the hydrogen in N–H···O. Replacing it with CH₃ removes that hydrogen bond donor.',
-      'In the materials studied, fewer competing hydrogen bonds can favor through-space conjugation.'],
-    choose:'Choose one upgrade to continue.',
-    perks:[['+1 health','Rapid fire'],['Fast reload','Longer burst']],
-    win:'Near-infrared unlocked!',nir:'In this study, emission shifted toward the near infrared. The pink glow is false color.',
-    lost:'Shields down',try:'Tap Cover to dodge a volley and reload. H targets take double damage.',
-    pauseNote:'Aim for H. Hold to shoot. Use A / D to dodge, Space for cover and R to reload.',
-    instructions:'Shoot virtual opponents. Arrow keys aim, E selects a target, hold Enter to fire, A and D move, Space takes cover, R reloads, P pauses. The game is a metaphor, not a simulation.',
-    endless:'Endless',survive:'Survive as many waves as you can. Each clear restores one health.',over:'Run complete',
-    guide:'Three H hits charge the near-infrared burst.',
-    remaining:'Opponents left',restart:'Restart',ready:'Ready'
+    expand:'Expand game',collapse:'Close expanded view',replay:'Play again',retry:'Retry',
+    clear:['Hexapeptide forged','Thunder trial cleared'],
+    notes:['Gly–Sar–Gly–Sar–Gly–Sar. In the thunder trial, seek the N–H groups of internal Gly. Sar has N–CH₃.',
+      'Keep the dragon above your sword to attack. Parry incoming orbs to charge your sword array.'],
+    choose:'Choose a skill to continue.',
+    perks:[['Longer parry','Stronger riposte'],['Rapid blades','Healing parry']],
+    win:'The dragon yields',nir:'In the materials studied, disrupting hydrogen bonds shifted emission toward the near infrared. The pink light is symbolic.',
+    lost:'Your qi is depleted',try:'Steer with ← → or drag. Parry just before impact with Space.',
+    pauseNote:'Drag or use ← → to steer. Space parries. Q casts the sword array when charged.',
+    instructions:'Enter to fly. Steer with left and right or A and D. Space to parry, Q for the sword array and P to pause. Fantasy mechanics illustrate a peptide model.',
+    endless:'Endless',survive:'One heart regenerates between dragons.',over:'Trial complete',restart:'Restart'
   },
   zh:{
-    name:'光子竞技场',lang:'EN',source:'Nature Chemistry 待刊论文与引用信息',
-    level:'关卡',score:'得分',lives:'生命值',best:'最高分',hit:'命中',
-    aim:'按住开火，击中三次 H 触发近红外连射。',
-    rally:'拖动瞄准，出现红色预警时点「掩护」。',
-    burst:'近红外连射！按住开火，暂时无需换弹。',
-    warning:'对方即将开火！点「掩护」或用 A / D 横移。',
-    boss:'追踪队长，护盾消失时瞄准 H！',
-    cover:'掩护',safe:'掩护中',charging:'冷却',
+    name:'御剑凌霄',lang:'EN',source:'Nature Chemistry 待刊论文与引用信息',
+    stage:['凝肽','渡劫','伏龙'],score:'得分',lives:'生命值',best:'最高分',
+    play:'御剑启程',aim:'御剑穿云，集齐六个残基，炼成六肽。',
+    collect:'左右移动，穿过 ',ring:' 灵环，避开赤焰。',
+    trial:'移到 N–H 位点触发氢键护体，或在雷落前格挡。',
+    fight:'对准云龙下方自动出剑，格挡赤焰可以反击。',
+    charged:'剑阵已成！按 Q 或点「大庚剑阵」。',
+    guard:'格挡',spell:'剑阵',cast:'大庚剑阵',
     pause:'暂停游戏',resume:'继续',paused:'已暂停',sound:'游戏音效',
-    expand:'放大游戏',collapse:'关闭放大视图',replay:'再玩一局',retry:'重试本关',
-    clear:['氢键的供体','空间共轭'],
-    notes:['靶心 H 对应 N–H···O 里的氢。用 CH₃ 替换 H 后，这个位点就不再是氢键供体。',
-      '在这项研究的材料中，减少竞争性氢键有利于增强空间共轭。'],
-    choose:'选择一项强化，进入下一关。',
-    perks:[['生命 +1','加快射速'],['快速换弹','延长连射']],
-    win:'解锁近红外发光！',nir:'在这项研究中，发光向近红外移动。游戏里的粉色光效是伪彩色示意。',
-    lost:'护盾耗尽',try:'点「掩护」躲开齐射并自动换弹，命中 H 有双倍伤害。',
-    pauseNote:'按住射击，瞄准 H。A / D 横移，空格掩护，R 换弹。',
-    instructions:'与虚拟对手进行激光对战。方向键瞄准，E 切换目标，按住回车射击，A / D 横移，空格掩护，R 换弹，P 暂停。玩法仅为创意示意。',
-    endless:'无尽模式',survive:'在无尽挑战中尽量多撑几波，每过一波恢复一点生命。',over:'本次挑战结束',
-    guide:'击中三次 H 充满近红外能量。',
-    remaining:'剩余对手',restart:'重新开始',ready:'就绪'
+    expand:'放大游戏',collapse:'关闭放大视图',replay:'再战一回',retry:'重试本关',
+    clear:['六肽凝成','渡劫成功'],
+    notes:['Gly–Sar–Gly–Sar–Gly–Sar。内部 Gly 的酰胺 N–H 可供氢，Sar 的酰胺氮已甲基化。下一关寻找 N–H。',
+      '移到云龙下方自动出剑。格挡赤焰可反击，蓄满灵力后发动大庚剑阵。'],
+    choose:'选一门功法，进入下一境。',
+    perks:[['延长格挡','反击增伤'],['疾风连剑','格挡回血']],
+    win:'云龙归伏',nir:'在论文研究的材料中，氢键破坏可使发光向近红外移动。剑阵以粉色光效示意。',
+    lost:'灵力耗尽',try:'拖动或按左右方向键移动，攻击即将命中时按空格格挡。',
+    pauseNote:'拖动或按左右方向键移动。空格格挡，蓄满灵力按 Q 发动大庚剑阵。',
+    instructions:'回车启程。方向键或 A 和 D 移动，空格格挡，Q 释放大庚剑阵，P 暂停。多肽采用示意模型，法术为游戏设定。',
+    endless:'无尽试炼',survive:'每伏一龙恢复一点生命，下一轮云龙更强。',over:'试炼结束',restart:'从头开始'
   }
 };
 
@@ -61,20 +57,19 @@ function start() {
   const game=createGame(event), {g}=game;
   const view=createView(canvas,game);
   if (!view) return;
-  let lang='en', paused=false, visible=false, frame=0, last=0, accumulator=0;
+  let lang=navigator.language.startsWith('zh')?'zh':'en', paused=false, visible=false, frame=0, last=0, accumulator=0;
   const heldKeys=new Set();
-  let pointer=null,keyboardTarget=-1,lastPaint=0,warning=false,lockSeconds=0;
+  let pointer=null,lastPaint=0,warning=false,lockSeconds=0;
   let sound=false, audio;
   const best=[0,0];
-  const key='photon-arena-best-v1';
+  const key='swordflight-best-v1';
   const keys=[key,key+'-endless'];
   try { keys.forEach((k,i)=>{best[i]=Number(localStorage.getItem(k))||0;}); } catch { /* Optional. */ }
   const set=(id,v)=>{ if(el(id).textContent!==v) el(id).textContent=v; };
   const describe=(node,v)=>{ node.setAttribute('aria-label',v);node.title=v; };
   const finished=()=>['lost','won','clear'].includes(g.phase);
   const live=()=>!paused && ['aim','flight'].includes(g.phase);
-  const remaining=()=>g.goal-g.kills;
-  const cover=el('cover');
+  const cover=el('cover'),play=el('play'),array=el('array');
 
   // Audio starts only after the player explicitly enables it.
   function chime(freq,length=.12,delay=0,end=freq) {
@@ -99,32 +94,39 @@ function start() {
 
   function release() {
     pointer=null;
-    g.held=false;g.move=0;
+    g.dir=0;
     heldKeys.clear();
   }
+  const danger=()=>g.objects.some(o=>o.kind!=='jade' && o.kind!=='donor' && o.left<.46);
   function hints() {
     const c=text[lang];
-    lockSeconds=Math.ceil(g.lock);
-    warning=g.enemies.some(e=>e.attack>0);
+    lockSeconds=Math.ceil(g.lock*10);
+    warning=danger();
     lab.dataset.warning=String(warning);
     let feedback=c.aim;
-    if (paused) feedback=c.guide;
-    else if (g.phase==='clear') feedback=c.choose;
-    else if (finished()) feedback=c.score+' '+g.score+'  ·  '+c.best+' '+best[g.marathon?1:0];
-    else if (g.phase==='flight') feedback=warning&&!g.lock?c.warning:g.enemies[0]?.boss?c.boss:g.boost?c.burst:c.rally;
-    set('feedback',feedback);
-    cover.title=lang==='zh'?'按空格掩护并换弹':'Press Space to dodge and reload';
-    cover.hidden=paused || g.phase!=='flight';
+    if (paused) feedback=c.pauseNote;
+    else if(g.phase==='clear') feedback=c.choose;
+    else if(finished()) feedback=c.score+' '+g.score+'  ·  '+c.best+' '+best[g.marathon?1:0];
+    else if(g.phase==='flight') feedback=!g.level?c.collect+(sequence[g.progress]||'')+c.ring:
+      g.level===1?c.trial:g.charge>=4?c.charged:c.fight;
+    set('feedback',g.burst && !paused?c.cast+' · '+(lang==='zh'?'近红外伪彩示意':'NIR in false color'):feedback);
+    play.hidden=paused || g.phase!=='aim';
+    cover.title=lang==='zh'?'空格 · 格挡反击':'Space · Parry';
+    array.title=lang==='zh'?'Q · 大庚剑阵':'Q · Dageng Sword Array';
+    set('play',c.play);
+    cover.hidden=paused || !!g.burst || g.phase!=='flight' || !g.level;
     cover.disabled=!!g.lock;
-    set('cover',g.cover?c.safe:g.lock?c.charging+' '+Math.ceil(g.lock):c.cover);
+    set('cover',g.lock?(lockSeconds/10).toFixed(1):c.guard);
+    array.hidden=paused || !!g.burst || g.phase!=='flight' || g.level!==2;
+    array.disabled=g.charge<4;
+    set('array',g.charge<4?c.spell+' '+g.charge+'/4':c.cast);
   }
   function hud() {
     const c=text[lang];
     set('score',c.score+' '+g.score);
-    set('streak',g.kills+' / '+g.goal);
-    el('streak').title=c.remaining+' '+remaining();
-    const health='♥'.repeat(g.hearts)+'<span>'+'♥'.repeat(g.maxHearts-g.hearts)+'</span>';
-    if (el('lives').innerHTML!==health) el('lives').innerHTML=health;
+    set('streak',g.phase==='aim'?'(Gly–Sar)₃':g.progress+' / '+g.goal);
+    const health='♥'.repeat(g.hearts)+'<span>'+'♥'.repeat(5-g.hearts)+'</span>';
+    if(el('lives').innerHTML!==health)el('lives').innerHTML=health;
     el('lives').setAttribute('aria-label',c.lives+' '+g.hearts);
   }
   function ui() {
@@ -136,7 +138,7 @@ function start() {
     set('name',c.name);set('language',c.lang);
     el('language').lang=lang==='zh'?'en':'zh-CN';
     describe(el('source'),c.source);
-    const level=g.marathon?'∞ '+g.marathon:c.level+' '+(g.level+1)+'/3';
+    const level=g.marathon?'∞ '+g.marathon:c.stage[g.level];
     set('level',level);
     hud();hints();
     set('keys',c.instructions);
@@ -165,42 +167,37 @@ function start() {
   }
   function event(type,p) {
     view.effect(type,p);
-    const c=text[lang];
-    if (type==='hit') {
-      chime(p.critical?830:460,.11,0,p.critical?1280:630);
-      set('status',c.hit+' +'+p.points+' · '+c.remaining+' '+remaining());
-    } else if (type==='shot') {chime(p.boost?1150:710,.113,0,108);return;}
-    else if (type==='warn') chime(465,.1);
-    else if (type==='reload') chime(133,.14);
-    else if (type==='loaded') chime(333,.09,0,510);
-    else if (type==='boost') chime(430,.42,0,1590);
-    else if (type==='damage') chime(219,.24,0,55);
-    else if (type==='finish') [523,659,784,1046].forEach((n,i)=>chime(n,.31,i*.09));
-    if (g.phase==='flight' && type!=='launch') {hud();hints();return;}
+    if(type==='jade') chime([392,440,523,587,659,784][g.progress-1],.54);
+    if(type==='ultimate') {
+      [147,220,294].forEach(n=>chime(n,1.76,.18,n*1.25));
+      chime(1320,.65,1.45,147);
+    }
+    if(type==='guard') chime(420,.19,0,820);
+    if(type==='blade') chime(650,.12,0,225);
+    if(type==='dodge' || type==='parry') chime(880,.38);
+    if(type==='damage') chime(180,.31,0,65);
+    if(type==='launch'||type==='finish'||type==='ultimate') {
+      [294,440,587,659,880].forEach((n,i)=>chime(n,.57,i*.089));
+    }
+    if (g.phase==='flight' && type!=='launch' && type!=='start') {hud();hints();return;}
     const category=g.marathon?1:0;
     if ((finished() || (g.marathon && type==='finish')) && g.score>best[category]) {
       best[category]=g.score;
       try {localStorage.setItem(keys[category],String(g.score));} catch { /* Session only. */ }
     }
-    if (type==='start' || type==='finish' || type==='lostLife') {release();keyboardTarget=-1;g.aiming=false;}
+    if(['start','finish','defeat'].includes(type))release();
     ui();
   }
   function tick(now) {
     frame=0;
-    if (last) accumulator+=Math.min(.085,(now-last)/1000);
+    if(last) accumulator+=Math.min(.085,(now-last)/1000);
     last=now;
-    while (accumulator>=step && !finished()) {
-      if (live() && heldKeys.size) {
-        const axis=(pos,neg)=>Number(heldKeys.has(pos))-Number(heldKeys.has(neg));
-        g.move=axis('d','a');
-        game.aim(g.aim.x+axis('arrowright','arrowleft')*step*330,
-          g.aim.y+axis('arrowdown','arrowup')*step*330);
-      }
+    while(accumulator>=step && !finished()) {
       game.update();
       accumulator-=step;
     }
-    if (g.phase==='flight' && (warning!==g.enemies.some(e=>e.attack>0) || lockSeconds!==Math.ceil(g.lock))) hints();
-    if (g.phase!=='aim' || g.reduced || now-lastPaint>48 || heldKeys.size) {view.draw();lastPaint=now;}
+    if(g.phase==='flight' && (danger()!==warning || lockSeconds!==Math.ceil(g.lock*10))) hints();
+    if(g.phase!=='aim' || now-lastPaint>55) {view.draw();lastPaint=now;}
     sync();
   }
   function sync() {
@@ -227,7 +224,6 @@ function start() {
   for (const [i,button] of [next,el('endless')].entries()) {
     button.addEventListener('click',()=>{
       if (paused && !i) {toggle();return;}
-      keyboardTarget=-1;
       if (paused) {paused=false;game.restart();}
       else if (i && g.phase!=='clear') game.endless();
       else game.next(i);
@@ -238,71 +234,48 @@ function start() {
     lang=lang==='en'?'zh':'en';
     redraw();
   });
-  cover.addEventListener('click',()=>{
-    game.cover();
-    canvas.focus({preventScroll:true});
-  });
-  function aimAt(e) {
+  function begin() {
+    game.play();canvas.focus({preventScroll:true});sync();
+  }
+  play.addEventListener('click',begin);
+  cover.addEventListener('click',()=>{game.guard();canvas.focus({preventScroll:true});});
+  array.addEventListener('click',()=>{game.ultimate();canvas.focus({preventScroll:true});});
+  function steer(e) {
     const r=canvas.getBoundingClientRect();
-    g.aiming=true;
-    g.touch=e.pointerType==='touch';
-    game.aim((e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height);
-    if (g.reduced && g.phase==='aim' && !frame) frame=requestAnimationFrame(tick);
+    game.steer((e.clientX-r.left)*W/r.width);
   }
   canvas.addEventListener('pointerdown',e=>{
-    if (!live() || !e.isPrimary || e.button!==0) return;
-    canvas.focus({preventScroll:true});
+    if(!live() || !e.isPrimary || e.button!==0)return;
+    const waiting=g.phase==='aim';
+    begin();
     pointer=e.pointerId;
     canvas.setPointerCapture(pointer);
-    aimAt(e);
-    g.held=true;
-    game.shoot();
-    view.draw();sync();
+    if(!waiting)steer(e);
   });
   canvas.addEventListener('pointermove',e=>{
-    if (live() && (pointer===e.pointerId || (!pointer && e.pointerType==='mouse'))) aimAt(e);
+    if(live() && (pointer===e.pointerId || (pointer===null && e.pointerType==='mouse')))steer(e);
   });
-  for (const type of ['pointerup','lostpointercapture','pointercancel']) {
-    canvas.addEventListener(type,e=>{
-      if (e.pointerId===pointer) {g.held=false;pointer=null;}
-    });
+  for(const type of ['pointerup','lostpointercapture','pointercancel']) {
+    canvas.addEventListener(type,e=>{if(e.pointerId===pointer)pointer=null;});
   }
-  canvas.addEventListener('pointerleave',()=>{
-    if (g.phase==='aim') {g.aiming=false;view.draw();}
-  });
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  function axis() {
+    g.dir=Number(heldKeys.has('d')||heldKeys.has('arrowright'))-Number(heldKeys.has('a')||heldKeys.has('arrowleft'));
+  }
   canvas.addEventListener('keydown',e=>{
     const k=e.key.toLowerCase();
-    if (k==='p') {e.preventDefault();if(!e.repeat)toggle();return;}
-    if (!live() || !['arrowleft','arrowright','arrowup','arrowdown','a','d','enter',' ','r','e'].includes(k)) return;
-    e.preventDefault();
-    if (e.repeat) return;
-    g.aiming=true;
-    if (k==='enter') {g.held=true;game.shoot();}
-    else if (k===' ') game.cover();
-    else if (k==='r') game.recharge();
-    else if (k==='e') {
-      const targets=g.enemies.filter(t=>t.drop<=.27);
-      if (!targets.length) return;
-      keyboardTarget=(keyboardTarget+1)%targets.length;
-      const p=targets[keyboardTarget];
-      game.aim(p.sx,p.sy);
-    } else {
-      heldKeys.add(k);
-      const nudge={arrowleft:[-6,0],arrowright:[6,0],arrowup:[0,-6],arrowdown:[0,6]}[k];
-      if (nudge) game.aim(g.aim.x+nudge[0],g.aim.y+nudge[1]);
-    }
-    view.draw();sync();
+    if(k==='p'){e.preventDefault();if(!e.repeat)toggle();return;}
+    if(!live() || !['arrowleft','arrowright','a','d','enter',' ','q'].includes(k))return;
+    e.preventDefault();if(e.repeat)return;
+    if(g.phase==='aim')begin();
+    else if(k===' ')game.guard();
+    else if(k==='q'||k==='enter')game.ultimate();
+    if(['arrowleft','arrowright','a','d'].includes(k)){heldKeys.add(k);axis();}
   });
-  canvas.addEventListener('keyup',e=>{
-    const k=e.key.toLowerCase();
-    heldKeys.delete(k);
-    if (k==='enter') g.held=false;
-    if (k==='a' || k==='d') g.move=0;
-  });
+  canvas.addEventListener('keyup',e=>{heldKeys.delete(e.key.toLowerCase());axis();});
   canvas.addEventListener('blur',release);
   window.addEventListener('blur',release);
-  // Move the same canvas into a modal so the shot and score survive a resize.
+  // Reparent the canvas so expanding a run preserves its state.
   function collapse() {
     if (!dialog.open) return;
     dialog.close();
@@ -327,7 +300,6 @@ function start() {
   });
   motion.addEventListener('change',()=>{
     g.reduced=motion.matches;
-    game.position();
     redraw();
   });
   g.reduced=motion.matches;
