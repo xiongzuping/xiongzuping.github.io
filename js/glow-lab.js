@@ -1,266 +1,289 @@
-import { createView } from './glow-view.js?v=1';
+import { createGame, W, H, step } from './glow-physics.js?v=2';
+import { createView } from './glow-view.js?v=2';
 
-// A qualitative puzzle inspired by the study linked in the publication list.
-// These capped amide fragments illustrate an N–H donor and a carbonyl acceptor.
-// The dial positions are game controls, never molecular or spectroscopic data.
-const copy = {
-  en: {
-    title:'Peptide glow', language:'中文', source:'Nature Chemistry paper in press. Open the citation.',
-    questions:['Build a hydrogen bond', 'Block the hydrogen bond', 'Where does the emission shift?'],
-    hints:[
-      'Rotate the right fragment to place O in the dotted circle.',
-      'Drag CH₃ onto the highlighted H, or tap that H to replace it.',
-      'Fewer competing H-bonds favored through-space conjugation. Where would you look for the signal?'
-    ],
-    answers:[
-      'N–H donates a hydrogen bond to the carbonyl oxygen. Follow the dashed line.',
-      'N-methylation removes this N–H donor. Nearby groups can now pack differently.',
-      'In these materials, stronger through-space conjugation can shift emission into the near infrared.'
-    ],
-    wrong:[
-      'Move O into the dotted circle, then try again.',
-      'Replace the H attached to the left nitrogen. Keep the backbone intact.',
-      'Look beyond visible red. Move the detector toward longer wavelengths.'
-    ],
-    results:['H-bond formed','Donor blocked','Near-infrared'],
-    guide:'Amide schematic · R = rest of chain',
-    detector:'Near-infrared shown in false color',
-    ring:'Aligned · Try forming the bond', picked:'Tap the H on the left N–H group.',
-    label:'Two amide fragments. Blue N is nitrogen, coral O is oxygen, and H is hydrogen.',
-    changed:'The left amide nitrogen now carries a methyl group in place of hydrogen.',
-    controls:['Bond','Hint','Scan'], next:'Next →', replay:'Replay',
-    rotation:'Rotate the right fragment', spectrum:'Detector region', site:'Replace atom',
-    regions:['Blue','Green','Red','NIR'], pause:'Pause animation', play:'Play animation',
-    token:'Methyl group. Select, then tap the left N–H hydrogen.', turn:'Rotation', left:'left', right:'right'
+const text={
+  en:{
+    name:'Peptide Pinball',lang:'中文',source:'Nature Chemistry · In press · Read and cite',
+    level:'Wave',score:'Score',lives:'Misses left',best:'Best',hit:'Hit',bank:'Bank shot',
+    aim:['Tap H to launch CH₃. Two hits in a row unlock a triple shot.',
+      'Bounce off the gold bumper or the walls for extra points.',
+      'Time your shot between the bumpers. Bank shots earn a bonus.'],
+    combo:'Hit another H for a triple shot!',triple:'Triple shot ready! Aim between two targets.',
+    miss:'Try again. Drag to aim, then release to shoot.',
+    pause:'Pause game', resume:'Resume game',paused:'Paused',sound:'Sound effects',
+    expand:'Expand game',collapse:'Close expanded view',next:'Next wave',replay:'Play again',retry:'Retry wave',
+    clear:['Hydrogen bond broken','Through-space interactions'],
+    notes:['Replacing H with CH₃ removes that N–H donor. The dashed hydrogen bond disappears.',
+      'In the materials studied, fewer competing hydrogen bonds can favor through-space conjugation.'],
+    win:'Near-infrared unlocked!',nir:'In this study, emission shifted toward the near infrared. The glow uses false color. Your score measures skill.',
+    lost:'Out of shots',try:'Follow the dotted guide. Three misses end a wave, even when you launch three balls at once.',
+    pauseNote:'Take your time. Your streak is safe.',
+    instructions:'Use left and right to aim, up or down to select an H, and Space or Enter to shoot. P pauses. The diagram shows amide fragments. Shots and rebounds are game mechanics.',
+    endless:'Endless',survive:'Three lives for the whole run. Each wave gets faster!',over:'Run complete',
+    armed:'Target',guide:'Aim at H to replace it with CH₃. The dashed line marks a hydrogen bond.',
+    tripleShort:'Triple',remaining:'Sites left'
   },
-  zh: {
-    title:'多肽追光', language:'EN', source:'查看 Nature Chemistry 待刊论文与引用信息',
-    questions:['让两个片段形成氢键','如何阻断这条氢键？','发光会移向哪个波段？'],
-    hints:[
-      '转动右侧片段，让羰基氧 O 对准左侧的 N–H。',
-      '把 CH₃ 拖到高亮的氢原子 H 上，或直接点它进行替换。',
-      '在这项研究中，减少竞争性氢键有利于空间共轭。移动探测器，寻找新的发光波段。'
-    ],
-    answers:[
-      '左侧 N–H 是供体，右侧羰基氧是受体。虚线表示两者之间的氢键。',
-      'N-甲基化使这个位点失去供氢能力，邻近基团的堆积方式也可能改变。',
-      '找到近红外信号了！在这类材料中，空间共轭增强可使发光向更长波长移动。'
-    ],
-    wrong:[
-      '把右侧的 O 移进虚线圆圈，再试一次。',
-      '替换左侧 N–H 上的 H，保留主链。',
-      '试着把探测器移向更长波长，越过可见红光。'
-    ],
-    results:['已形成氢键','已阻断供体','近红外发光'],
-    guide:'酰胺片段示意 · R 代表其余链段',
-    detector:'探测器示意 · 近红外以伪彩色显示',
-    ring:'已对准，试着形成氢键', picked:'点击左侧 N–H 上的 H。',
-    label:'两个酰胺片段。蓝色 N 为氮，珊瑚色 O 为氧，H 为氢。', changed:'左侧的酰胺氮连着甲基，原来的氢已被替换。',
-    controls:['形成氢键','提示','探测'], next:'下一关 →', replay:'再玩一次',
-    rotation:'转动右侧片段', spectrum:'探测波段', site:'替换原子',
-    regions:['蓝光','绿光','红光','近红外'], pause:'暂停动画', play:'播放动画',
-    token:'选择甲基后，点击左侧 N–H 的氢原子。', turn:'转动', left:'左侧', right:'右侧'
+  zh:{
+    name:'多肽弹球',lang:'EN',source:'Nature Chemistry 待刊论文与引用信息',
+    level:'关卡',score:'得分',lives:'剩余失误次数',best:'最高分',hit:'命中',bank:'反弹命中',
+    aim:['瞄准 H 发射 CH₃，连中两次解锁三连发。','借金色挡板或侧壁反弹命中，获得额外分数。','看准挡板的空隙出手，试试反弹连击！'],
+    combo:'再命中一个 H，就能解锁三连发！',triple:'三连发已就绪，瞄准两靶之间试试！',
+    miss:'拖动瞄准，松开发射。虚线会提示反弹路线。',
+    pause:'暂停游戏',resume:'继续游戏',paused:'已暂停',sound:'游戏音效',
+    expand:'放大游戏',collapse:'关闭放大视图',next:'下一关',replay:'再玩一局',retry:'重试本关',
+    clear:['成功阻断氢键','空间共轭'],
+    notes:['用 CH₃ 替换 H 后，这个位点不再是 N–H 供体，表示氢键的虚线随之消失。',
+      '在这项研究的材料中，减少竞争性氢键有利于增强空间共轭。'],
+    win:'解锁近红外发光！',nir:'这项研究中，发光向近红外移动。画面用伪彩色示意，分数只代表游戏成绩。',
+    lost:'弹球用完了',try:'拖动观察虚线轨迹。三连发全部落空，也只算一次失误。',
+    pauseNote:'休息一下，连击还在。',
+    instructions:'左右方向键瞄准，上下键选择 H，空格或回车发射，P 暂停。酰胺片段为示意图，发射和反弹为游戏规则。',
+    endless:'无尽模式',survive:'无尽挑战共三次失误机会，靶位会变，速度也会加快。',over:'本次挑战结束',
+    armed:'选中靶位',guide:'瞄准 H，用 CH₃ 替换它。虚线表示氢键。',tripleShort:'三连发',remaining:'剩余靶位'
   }
 };
 
 function start() {
-  const byId = id => document.getElementById('glow-'+id);
-  const lab=byId('lab'), canvas=byId('canvas'), sites=byId('sites');
-  const view=createView(canvas,sites);
+  const el=id=>document.getElementById('glow-'+id);
+  const lab=el('lab'), canvas=el('canvas'), card=el('card'), next=el('next');
+  const dialog=document.getElementById('pin-dialog'), slot=document.getElementById('game-slot');
+  const coverPause=document.getElementById('cover-motion');
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const game=createGame(event), {g}=game;
+  const view=createView(canvas,game);
   if (!view) return;
-  const action=byId('action'), range=byId('range'), methyl=byId('methyl');
-  const pause=document.getElementById('cover-motion');
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let paused=reduced.matches, visible=false, frame, clock=0, last=0, flash=-5;
-  let lang='en';
-  const state={stage:0,solved:false,tilt:15,scan:8,notice:''};
-  Object.defineProperties(state,{
-    aligned:{get:()=>Math.abs(state.tilt-62)<=9},
-    methylated:{get:()=>state.stage===2 || (state.stage===1 && state.solved)},
-    bonded:{get:()=>state.stage===0 ? state.solved : state.stage===1 && !state.solved}
+  let lang='en', paused=false, visible=false, frame=0, last=0, accumulator=0;
+  let pointer=null, keyboardTarget=-1;
+  let sound=false, audio;
+  const best=[0,0];
+  const key='peptide-pinball-best-v1';
+  const keys=[key,key+'-endless'];
+  try { keys.forEach((k,i)=>{best[i]=Number(localStorage.getItem(k))||0;}); } catch { /* Optional. */ }
+  const set=(id,v)=>{ if(el(id).textContent!==v) el(id).textContent=v; };
+  const describe=(node,v)=>{ node.setAttribute('aria-label',v);node.title=v; };
+  const finished=()=>['lost','won','clear'].includes(g.phase);
+  const ready=()=>g.phase==='aim' && !paused;
+  const remaining=()=>g.targets.filter(p=>!p.hit);
+
+  // Audio starts only after the player explicitly enables it.
+  function chime(freq,length=.12,delay=0) {
+    if (!audio || !sound || document.hidden) return;
+    const o=audio.createOscillator(), gain=audio.createGain();
+    const when=audio.currentTime+delay;
+    o.frequency.value=freq;
+    gain.gain.setValueAtTime(.0001,when);
+    gain.gain.exponentialRampToValueAtTime(.053,when+.012);
+    gain.gain.exponentialRampToValueAtTime(.0001,when+length);
+    o.connect(gain);gain.connect(audio.destination);
+    o.start(when);o.stop(when+length+.02);
+  }
+  el('sound').addEventListener('click',()=>{
+    if (!audio) audio=new AudioContext();
+    sound=!sound;
+    if (sound) { audio.resume().catch(()=>{});chime(660); }
+    el('sound').setAttribute('aria-pressed',String(sound));
   });
-  const region=()=>state.scan<27?0:state.scan<54?1:state.scan<76?2:3;
-  const text=(id,value)=>{const el=byId(id);if (el.textContent!==value) el.textContent=value;};
+  el('sound').hidden=!('AudioContext' in window);
 
-  function draw() {
-    view.draw(state,clock,paused?10:clock-flash);
-  }
-  function tick(now) {
-    frame=requestAnimationFrame(tick);
-    if (last && now-last<1000/30) return;
-    if (last) clock+=Math.min(.08,(now-last)/1000);
-    last=now;
-    draw();
-  }
-  function playback() {
-    const run=visible && !paused && !document.hidden;
-    if (run && !frame) {
-      last=0;
-      frame=requestAnimationFrame(tick);
-    } else if (!run && frame) {
-      cancelAnimationFrame(frame);
-      frame=0;
-    }
-    pause.classList.toggle('paused',paused);
-    pause.title=paused?copy[lang].play:copy[lang].pause;
-    pause.setAttribute('aria-label',pause.title);
-    canvas.dataset.playback=run?'playing':paused?'paused':'idle';
-    draw();
-  }
-
-  function show() {
-    const {stage,solved,notice}=state, c=copy[lang];
+  function ui() {
+    const c=text[lang];
+    const state=paused?'paused':g.phase;
+    const entering=card.hidden && (paused || finished());
+    lab.dataset.state=state;
     lab.lang=lang==='zh'?'zh-CN':'en';
-    lab.dataset.round=String(stage+1);
-    lab.toggleAttribute('data-solved',solved);
-    text('name',c.title);
-    text('language',c.language);
-    byId('language').lang=lang==='zh'?'en':'zh-CN';
-    byId('source').setAttribute('aria-label',c.source);
-    byId('source').title=c.source;
-    text('progress',(stage+1)+' / 3');
-    text('question',solved && stage===2 ? (lang==='en'?'Near-infrared unlocked!':'解锁近红外发光！') : c.questions[stage]);
-    text('formula',stage===2 ? c.regions[region()]+' · '+c.detector : c.guide);
-    canvas.setAttribute('aria-label',state.methylated?c.changed:c.label);
-    byId('dial').hidden=solved || stage===1;
-    sites.hidden=methyl.hidden=solved || stage!==1;
-    sites.classList.toggle('hint',notice==='picked');
-    methyl.setAttribute('aria-label',c.token);
-    for (const site of sites.children) {
-      const id=site.dataset.atom;
-      const side=id.endsWith('2')?c.right:c.left;
-      site.setAttribute('aria-label',c.site+' '+side+' '+id[0]);
+    set('name',c.name);set('language',c.lang);
+    el('language').lang=lang==='zh'?'en':'zh-CN';
+    describe(el('source'),c.source);
+    const level=g.marathon?'∞ '+g.marathon:c.level+' '+(g.level+1)+'/3';
+    set('level',level);
+    set('score',c.score+' '+g.score);
+    set('streak',g.triple && g.phase==='aim'?c.tripleShort:g.streak>1?'⚡ '+g.streak:'');
+    el('lives').innerHTML='♥'.repeat(g.lives)+'<span>'+'♥'.repeat(3-g.lives)+'</span>';
+    el('lives').setAttribute('aria-label',c.lives+' '+g.lives);
+    let feedback=g.hint==='aim'?c.aim[g.level]:c[g.hint];
+    if (finished()) feedback=c.score+' '+g.score+'  ·  '+c.best+' '+best[g.marathon?1:0];
+    set('feedback',paused?c.guide:feedback);
+    set('keys',c.instructions);
+    canvas.setAttribute('aria-label',c.name+' · '+level+' · '+c.remaining+' '+remaining().length);
+    describe(el('expand'),dialog.open?c.collapse:c.expand);
+    el('expand').setAttribute('aria-expanded',String(dialog.open));
+    describe(el('sound'),c.sound);
+    for(const b of [coverPause,el('pause')]) {
+      b.classList.toggle('paused',paused);
+      describe(b,paused?c.resume:c.pause);
+      b.disabled=finished();
     }
-    byId('result').hidden=!solved;
-    text('result',c.results[stage]);
-    text('action',solved?(stage===2?c.replay:c.next):c.controls[stage]);
-    text('low',stage===0?'↶':c.regions[0]);
-    text('high',stage===0?'↷':c.regions[3]);
-    range.value=stage===0?state.tilt:state.scan;
-    range.setAttribute('aria-label',stage===0?c.rotation:c.spectrum);
-    range.setAttribute('aria-valuetext',stage===0?(state.aligned?c.ring:c.turn+' '+state.tilt+'%'):c.regions[region()]);
-    const message = solved ? c.answers[stage] : notice==='wrong' ? c.wrong[stage]
-      : notice==='picked' ? c.picked : stage===0 && state.aligned ? c.ring : c.hints[stage];
-    text('feedback',message);
-    view.layout(state);
-    draw();
+    el('pause').hidden=!dialog.open;
+    coverPause.hidden=dialog.open;
+    card.hidden=!paused && !finished();
+    if (!card.hidden) {
+      const title=paused?c.paused:state==='won'?c.win:state==='lost'?(g.marathon?c.over:c.lost):c.clear[g.level];
+      const note=paused?c.pauseNote:state==='won'?c.nir:state==='lost'?(g.marathon?c.survive:c.try):c.notes[g.level];
+      set('title',title);set('note',note);
+      set('next',paused?c.resume:state==='won' || g.marathon?c.replay:state==='lost'?c.retry:c.next);
+      el('endless').hidden=paused || (!g.marathon && state!=='won');
+      set('endless',c.endless);
+      set('status',title+' '+note);
+      if (entering && lab.contains(document.activeElement)) next.focus({preventScroll:true});
+    }
+  }
+  function event(type,p) {
+    view.effect(type,p);
+    const c=text[lang];
+    if (type==='hit') {
+      chime(392*2**(Math.min(12,2*g.streak)/12),.23);
+      set('status',(p.bank?c.bank:c.hit)+' +'+p.points+' · '+c.remaining+' '+remaining().length);
+    } else if (type==='bounce') {chime(330,.08);return;}
+    else if (type==='launch') chime(247,.09);
+    else if (type==='miss') chime(146,.23);
+    else if (type==='finish') {
+      [523,659,784,1046].forEach((n,i)=>chime(n,.31,i*.09));
+    } else if (type==='ready') {
+      if (!g.hits) set('status',c.miss+' '+c.lives+' '+g.lives);
+      if (g.triple) set('status',c.triple);
+    }
+    const category=g.marathon?1:0;
+    if ((finished() || (g.marathon && type==='finish')) && g.score>best[category]) {
+      best[category]=g.score;
+      try { localStorage.setItem(keys[category],String(g.score)); } catch { /* Keep session best. */ }
+    }
+    ui();
   }
 
-  function attempt(success) {
-    state.solved=success;
-    state.notice=success?'':'wrong';
-    if (success) {
-      flash=clock;
-      if (state.stage===0) state.tilt=62;
+  // Fixed time steps avoid frame-rate dependent collisions. Hidden tabs
+  // and off-screen games stop entirely and never catch up on return.
+  function tick(now) {
+    frame=0;
+    if (last) accumulator+=Math.min(.065,(now-last)/1000);
+    last=now;
+    while (accumulator>=step && !finished()) {
+      game.update();
+      accumulator-=step;
     }
-    const wasSite=sites.contains(document.activeElement) || document.activeElement===methyl;
-    show();
-    if (success && wasSite) action.focus({preventScroll:true});
+    view.draw();
+    sync();
   }
-  function hint() {
-    state.notice='picked';
-    show();
-    sites.firstElementChild.focus({preventScroll:true});
+  function sync() {
+    const running=(visible || dialog.open) && !document.hidden && !paused && !finished()
+      && (!g.reduced || g.phase!=='aim');
+    if (running && !frame) frame=requestAnimationFrame(tick);
+    if (!running) {
+      cancelAnimationFrame(frame);
+      frame=last=accumulator=0;
+    }
+    const playback=paused?'paused':running?'playing':'idle';
+    if (canvas.dataset.playback!==playback) canvas.dataset.playback=playback;
   }
-  action.addEventListener('click',()=>{
-    if (state.solved) {
-      state.stage=(state.stage+1)%3;
-      state.solved=false;
-      state.notice='';
-      if (state.stage===0) {state.tilt=15;state.scan=8;}
-      show();
-      byId('question').focus({preventScroll:true});
-    } else if (state.stage===1) hint();
-    else attempt(state.stage===0?state.aligned:region()===3);
+  function redraw() {ui();view.draw();sync();}
+  function resize() {view.resize();view.draw();}
+  function toggle() {
+    if (finished()) return;
+    pointer=null;
+    paused=!paused;
+    redraw();
+    if (!paused) canvas.focus({preventScroll:true});
+  }
+  for (const b of [coverPause,el('pause')]) b.addEventListener('click',toggle);
+  el('endless').addEventListener('click',()=>{
+    keyboardTarget=-1;
+    game.endless();
+    redraw();
+    canvas.focus({preventScroll:true});
   });
-  byId('language').addEventListener('click',()=>{
+  next.addEventListener('click',()=>{
+    if (paused) {toggle();return;}
+    keyboardTarget=-1;
+    game.next();
+    redraw();
+    canvas.focus({preventScroll:true});
+  });
+  el('language').addEventListener('click',()=>{
     lang=lang==='en'?'zh':'en';
-    show();
-    playback();
-  });
-  range.addEventListener('input',()=>{
-    if (state.stage===0) state.tilt=range.valueAsNumber;
-    else state.scan=range.valueAsNumber;
-    state.notice='';
-    show();
+    redraw();
   });
 
-  // Drag the right-hand amide vertically, or use the keyboard-accessible slider.
-  let rotation;
+  function aimAt(e) {
+    const r=canvas.getBoundingClientRect();
+    const x=(e.clientX-r.left)*W/r.width,y=(e.clientY-r.top)*H/r.height;
+    game.aim(x,y,Math.max(26,22*W/r.width));
+    if (g.reduced) view.draw();
+  }
+  function fire() {
+    keyboardTarget=-1;
+    game.shoot();
+    view.draw();
+    sync();
+  }
   canvas.addEventListener('pointerdown',e=>{
-    if (state.stage!==0 || state.solved || !e.isPrimary || e.button!==0) return;
-    rotation={y:e.clientY,start:state.tilt};
-    canvas.setPointerCapture(e.pointerId);
+    if (!ready() || !e.isPrimary || e.button!==0) return;
+    canvas.focus({preventScroll:true});
+    pointer=e.pointerId;
+    canvas.setPointerCapture(pointer);
+    aimAt(e);
   });
   canvas.addEventListener('pointermove',e=>{
-    if (!rotation || !canvas.hasPointerCapture(e.pointerId)) return;
-    const change=(rotation.y-e.clientY)*165/canvas.clientHeight;
-    state.tilt=Math.round(Math.max(0,Math.min(100,rotation.start+change)));
-    state.notice='';
-    show();
+    if (ready() && (pointer===e.pointerId || (pointer===null && e.pointerType==='mouse'))) aimAt(e);
   });
-  canvas.addEventListener('lostpointercapture',()=>{rotation=null;});
-
-  // Both a tap and a drag can complete substitution. The N–H site is also a
-  // native button so keyboard users never need to simulate a drag.
-  for (const id of ['H','N1','O1','C1','O2','H2','N2','C2']) {
-    const site=document.createElement('button');
-    site.type='button';
-    site.dataset.atom=id;
-    site.addEventListener('click',()=>attempt(id==='H'));
-    sites.append(site);
-  }
-  const target=sites.firstElementChild;
-  let drag, moved=false;
-  methyl.addEventListener('pointerdown',e=>{
-    if (!e.isPrimary || e.button!==0) return;
-    moved=false;
-    drag={x:e.clientX,y:e.clientY};
-    methyl.setPointerCapture(e.pointerId);
+  canvas.addEventListener('pointerup',e=>{
+    if (pointer!==e.pointerId || !ready()) return;
+    pointer=null;
+    aimAt(e);fire();
   });
-  function onTarget(e) {
-    const r=target.getBoundingClientRect();
-    return Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)<Math.max(24,r.width*.8);
-  }
-  methyl.addEventListener('pointermove',e=>{
-    if (!drag || !methyl.hasPointerCapture(e.pointerId)) return;
-    const x=e.clientX-drag.x, y=e.clientY-drag.y;
-    if (Math.hypot(x,y)<5 && !moved) return;
-    moved=true;
-    methyl.classList.add('dragging');
-    methyl.style.transform='translate('+x+'px,'+y+'px)';
-    target.classList.toggle('hover',onTarget(e));
-  });
-  function stopDrag() {
-    drag=null;
-    methyl.style.transform='';
-    methyl.classList.remove('dragging');
-    target.classList.remove('hover');
-  }
-  methyl.addEventListener('pointerup',e=>{
-    if (drag && moved) attempt(onTarget(e));
-    stopDrag();
-  });
-  methyl.addEventListener('lostpointercapture',stopDrag);
-  methyl.addEventListener('click',e=>{
-    if (!state.solved && (!e.detail || !moved)) hint();
+  canvas.addEventListener('lostpointercapture',()=>{pointer=null;});
+  canvas.addEventListener('pointercancel',()=>{pointer=null;});
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('keydown',e=>{
+    if (e.key.toLowerCase()==='p') {e.preventDefault();if(!e.repeat)toggle();return;}
+    if (!ready() || !['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(e.key)) return;
+    e.preventDefault();
+    if (e.key==='Enter'||e.key===' ') {if(!e.repeat)fire();return;}
+    if (e.key==='ArrowLeft' || e.key==='ArrowRight') {
+      g.angle=Math.max(-1.37,Math.min(1.37,g.angle+(e.key==='ArrowLeft'?-1:1)*.039));
+      keyboardTarget=-1;
+    } else {
+      const live=remaining();
+      keyboardTarget=keyboardTarget<0?0:(keyboardTarget+(e.key==='ArrowDown'?1:-1)+live.length)%live.length;
+      const p=live[keyboardTarget];
+      game.aim(p.x,p.y);
+      set('status',text[lang].armed+' '+(keyboardTarget+1)+' / '+live.length);
+    }
+    view.draw();
   });
 
-  pause.addEventListener('click',()=>{paused=!paused;playback();});
-  reduced.addEventListener('change',()=>{paused=reduced.matches;playback();});
-  document.addEventListener('visibilitychange',playback);
-  function resize() {view.resize();view.layout(state);draw();}
+  // Move the same canvas into a modal so the shot and score survive a resize.
+  function collapse() {
+    if (!dialog.open) return;
+    dialog.close();
+    slot.append(lab);
+    slot.style.removeProperty('height');
+    resize();redraw();
+    el('expand').focus({preventScroll:true});
+  }
+  el('expand').addEventListener('click',()=>{
+    if (dialog.open) {collapse();return;}
+    slot.style.height=slot.offsetHeight+'px';
+    dialog.append(lab);
+    dialog.showModal();
+    resize();redraw();
+    (card.hidden?canvas:next).focus({preventScroll:true});
+  });
+  dialog.addEventListener('cancel',e=>{e.preventDefault();collapse();});
+  el('source').addEventListener('click',collapse);
+  document.addEventListener('visibilitychange',sync);
+  motion.addEventListener('change',()=>{
+    g.reduced=motion.matches;
+    game.position();
+    redraw();
+  });
+  g.reduced=motion.matches;
   lab.hidden=false;
-  pause.hidden=false;
   document.getElementById('home').classList.add('has-glow');
+  game.setup(0);
   resize();
-  show();
-  playback();
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;
-    playback();
+    sync();
   }).observe(canvas);
 }
-
 start();
