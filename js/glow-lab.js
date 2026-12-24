@@ -1,11 +1,12 @@
-import {createView,W,H} from './glow-view.js?v=6';
+import {createView,W,H} from './glow-view.js?v=7';
 
 const copy={
   en:{
     name:'Moonlit lotus',play:'Light the peptide',info:'About the molecule',expand:'Open immersive view',close:'Close',
     resume:'Resume motion',pause:'Pause motion',audio:'Play chimes',lang:'中文',figure:'Molecular photophysics',
     Gly:'Glycine',Sar:'Sarcosine',hint:'Tap a koi or trace the peptide',again:'Trace again',done:'A kiss of light',
-    help:'Tap a koi or press K to feed it. Trace the chain, or use Enter or Space to light six residues. P pauses motion.',
+    bud:'Tap the lotus to reveal the peptide',
+    help:'Tap the lotus to open it, or a koi to feed it. K feeds a koi. Trace the chain, or use Enter or Space to light six residues. P pauses motion.',
     count:n=>n+' of 6 residues illuminated.',
     model:'Three repeats of glycine and sarcosine form this hexapeptide. The internal glycine amides can donate hydrogen bonds. Sarcosine’s amide nitrogen carries a methyl group in place of hydrogen.',
     note:'The molecular geometry comes from a computational model. The koi, lotus and light are artistic imagery. The animation does not depict a chemical reaction, measured emission or an energy transfer pathway.',
@@ -15,7 +16,8 @@ const copy={
     name:'月下凝光',play:'点亮肽链',info:'关于这条六肽',expand:'沉浸欣赏',close:'关闭',
     resume:'继续光影',pause:'暂停光影',audio:'开启琴音',lang:'EN',figure:'分子光物理',
     Gly:'甘氨酸',Sar:'肌氨酸',hint:'轻点锦鲤，或划过肽链',again:'再次点亮',done:'锦鲤衔光',
-    help:'点锦鲤或按 K 键投喂。划过肽链，或按回车、空格逐个点亮六个残基。P 暂停。',
+    bud:'轻触莲花，唤出肽链',
+    help:'轻触莲花让它绽开。点锦鲤或按 K 键投喂。划过肽链，或按回车、空格逐个点亮六个残基。P 暂停。',
     count:n=>'六个残基已点亮 '+n+' 个。',
     model:'甘氨酸（Gly）与肌氨酸（Sar）交替组成这条六肽。链内 Gly 的酰胺 N–H 可作为氢键供体。Sar 的酰胺氮已甲基化，没有 N–H。',
     note:'分子构象来自计算建模。锦鲤衔光与莲花是艺术意象，不代表化学反应、实测发射光谱或能量传递路径。',
@@ -30,7 +32,7 @@ function init(model) {
   const holder=byId('pond-slot'),viewer=byId('pond-dialog'),notes=el('notes');
   const pause=byId('cover-motion'),motion=matchMedia('(prefers-reduced-motion: reduce)');
   const sound=el('sound'),expand=el('expand');
-  const view=createView(canvas,model);
+  const view=createView(canvas,model,motion.matches);
   const sequence=model.residues.map(({name})=>{
     const span=document.createElement('span');
     span.textContent=name;
@@ -48,7 +50,7 @@ function init(model) {
   const describe=(node,label)=>{node.title=label;node.setAttribute('aria-label',label);};
   function hint() {
     const c=copy[lang],r=model.residues[s.focus];
-    const label=r?r.name+' '+r.index+' · '+c[r.name]:c.hint;
+    const label=!view.traceable()?c.bud:r?r.name+' '+r.index+' · '+c[r.name]:c.hint;
     text('hint',count()<6?label:s.paused&&!view.leaping()?c.again:c.done);
   }
   function state() {
@@ -113,6 +115,7 @@ function init(model) {
   }
   function light(i) {
     if(Number.isFinite(s.hits[i]))return;
+    if(!count()||!view.traceable())view.invite(s.paused);
     s.hits[i]=s.time;
     if(!s.paused)view.charge(i,s.time);
     chime(i);
@@ -125,6 +128,7 @@ function init(model) {
   }
   function feed(lane){
     if(view.leaping())return;
+    view.invite(s.paused,true);
     if(count()===6)reset();
     // An explicit tap can play one leap with ambient motion switched off.
     if(s.paused){oneLeap=true;pauseMotion(false);}
@@ -149,7 +153,12 @@ function init(model) {
         reset();
         if(oneLeap){oneLeap=false;pauseMotion(true);}
       }
+      const ready=view.traceable();
       view.draw(s);
+      if(ready!==view.traceable()){
+        if(ready)hint();
+        else reset();
+      }
     }
     sync();
   }
@@ -184,13 +193,18 @@ function init(model) {
       const lane=view.fishAt(s.x,s.y,Math.max(27,19*W/r.width));
       if(lane>=0){feed(lane);return;}
     }
+    if(tap && !view.traceable()){
+      view.invite(s.paused);
+      if(!s.paused)view.touch(s.x,s.y,s.time);
+      view.draw(s);hint();return;
+    }
     targetTilt=Math.max(-.95,Math.min(.95,(s.y-233)/235));
     let best=-1,distance=Infinity;
     for(const [i,site] of view.sites.entries()){
       const d=Math.hypot(site.x-s.x,(site.y-s.y)*.58);
       if(d<distance){best=i;distance=d;}
     }
-    const near=distance<Math.min(124,Math.max(76,34*W/r.width));
+    const near=view.traceable() && distance<Math.min(124,Math.max(76,34*W/r.width));
     const current=near?best:-1;
     if(s.focus!==current){s.focus=current;hint();}
     if(tap){
@@ -257,7 +271,9 @@ function init(model) {
   language();
   lab.querySelector('.pond-tools').hidden=false;
   lab.querySelector('.pond-legend').hidden=false;
-  resize();
+  const backdrop=lab.querySelector('.filaments img');
+  if(!backdrop.complete)backdrop.addEventListener('load',resize,{once:true});
+  resize();hint();
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([e])=>{
     visible=e.isIntersecting;

@@ -1,4 +1,5 @@
 import {createKoi} from './moon-koi.js?v=1';
+import {createLotus,bloomClock} from './moon-lotus.js?v=1';
 
 // The lotus is the setting for the illustration. Only the hexapeptide uses
 // molecular coordinates. All light, water and timing are artistic effects.
@@ -50,8 +51,10 @@ function halo(hex) {
     c.fillStyle=gradient;c.fillRect(-1,-1,2,2);
   });
 }
-export function createView(canvas,model) {
+export function createView(canvas,model,still=false) {
   const ctx=canvas.getContext('2d');
+  const renderLotus=createLotus(canvas),flower=bloomClock(still);
+  let reveal=1,zoom=1,lift=1;
   const pearls=Object.fromEntries(Object.entries(pigment).map(([k,v])=>[k,pearl(v)]));
   const gold=halo('#ffc47e'),opal=halo('#77baff'),blush=halo('#fa87c8'),white=halo('#ffefce');
   const light=[gold,opal,blush,white];
@@ -71,7 +74,7 @@ export function createView(canvas,model) {
   const layers=[...atoms,...rods];
   const centers=model.residues.map(r=>r.atomIds.map(i=>ids.get(i)).filter(p=>p.element!=='H'));
   const sites=centers.map(()=>({x:0,y:0}));
-  const heart={x:585,y:472};
+  const heart={x:562,y:480};
   const pond={x:560,y:623};
   const drops=[],flares=[],seeds=[];
   let beam;
@@ -112,8 +115,8 @@ export function createView(canvas,model) {
     for(const p of atoms) {
       const [x,y,z]=p.xyz;
       const y1=y*ca-z*sa,z1=z*ca+y*sa,x1=(x+.22)*cb+z1*sb;
-      p.x=553+(x1*cc-y1*sc)*25.9;
-      p.y=224+5*Math.sin(.44*t)-(x1*sc+y1*cc)*25.9;
+      p.x=lerp(heart.x,553,zoom)+(x1*cc-y1*sc)*25.9*zoom;
+      p.y=lerp(heart.y-21,224+5*Math.sin(.44*t),lift)-(x1*sc+y1*cc)*25.9*zoom;
       p.z=z1*cb-(x+.22)*sb;
     }
     for(const b of rods)b.z=Math.min(b.p.z,b.q.z)-.01;
@@ -127,36 +130,37 @@ export function createView(canvas,model) {
   function bond({p,q,order},lit) {
     const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy);
     const w=order===2?1.26:p.element==='H'||q.element==='H'?1.52:2.32;
-    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(dy,dx));ctx.scale(1,w);
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(dy,dx));ctx.scale(1,w*zoom);
     for(let n=0;n<order;n++){
       const shift=order===2?(n?2.1:-2.1):0;
       ctx.save();ctx.translate(0,shift);
-      ctx.globalAlpha=.94;ctx.fillStyle=beam;ctx.fillRect(0,-1,d,2);
-      if(lit>0) {ctx.globalAlpha=lit*.85;ctx.fillStyle='#ffdfa7';ctx.fillRect(0,-.96,d,1.82);}
+      ctx.globalAlpha=.94*reveal;ctx.fillStyle=beam;ctx.fillRect(0,-1,d,2);
+      if(lit>0) {ctx.globalAlpha=lit*.85*reveal;ctx.fillStyle='#ffdfa7';ctx.fillRect(0,-.96,d,1.82);}
       ctx.restore();
     }
     ctx.restore();
   }
   function molecule(state,t,bloom) {
+    if(reveal<.003)return;
     const flux=sites.map((s,i)=>{
       const age=state.time-state.hits[i];
       return Math.max(bloom,age<0?0:.48+.52*bell(age,.63),i===state.focus ? .41 : 0);
     });
     ctx.globalCompositeOperation='lighter';
     for(const [i,s] of sites.entries()){
-      shine(opal,s.x,s.y,119,.14);
-      shine(gold,s.x,s.y,91,.59*flux[i]);
+      shine(opal,s.x,s.y,119,.14*reveal);
+      shine(gold,s.x,s.y,91,.59*flux[i]*reveal);
     }
     for(const p of atoms) if(p.element!=='H'){
-      shine(p.element==='O'?blush:opal,p.x,p.y,32,.34);
+      shine(p.element==='O'?blush:opal,p.x,p.y,32,.34*reveal);
     }
     ctx.globalCompositeOperation='source-over';
     for(const o of layers) {
       if(o.p) {bond(o,Math.min(flux[o.p.res],flux[o.q.res]));continue;}
-      const r=o.size*25.9;
-      ctx.globalAlpha=1;
+      const r=o.size*25.9*zoom;
+      ctx.globalAlpha=reveal;
       ctx.drawImage(pearls[o.element],o.x-r,o.y-r,r*2,r*2);
-      const a=flux[o.res];
+      const a=flux[o.res]*reveal;
       if(a>.02){
         ctx.strokeStyle='#ffecb9';ctx.globalAlpha=a;ctx.lineWidth=1.45;
         ctx.beginPath();ctx.arc(o.x,o.y,r+.35,0,tau);ctx.stroke();
@@ -166,7 +170,7 @@ export function createView(canvas,model) {
     for(const [i,s] of sites.entries()){
       const p=centers[i][0];
       const age=state.time-state.hits[i];
-      if(age>=0)star(p.x-4,p.y-7,16+13*bell(age,.5),flux[i]);
+      if(age>=0)star(p.x-4,p.y-7,16+13*bell(age,.5),flux[i]*reveal);
       if(i===state.focus)shine(white,s.x,s.y,46,.46);
     }
   }
@@ -302,12 +306,32 @@ export function createView(canvas,model) {
   function draw(s) {
     const t=s.time,age=t-s.finish;
     const bloom=age<0?0:s.paused ? .86 :bell(age-1.25,1.04);
+    const opening=flower.sample(t,koi.busy()||s.hits.some(hit=>t-hit<5 && hit<=t));
+    const u=clamp((opening-.46)/.45),v=clamp((opening-.31)/.5);
+    lift=v*v*(3-2*v);
+    reveal=u*u*(3-2*u);
+    zoom=.29+.71*reveal;
+    renderLotus(t,opening,bloom);
     project(t,s.tilt);
     ctx.clearRect(0,0,W,H);
     ctx.globalCompositeOperation='lighter';
     const scene=koi.draw(t);
     const visible=scene?1-scene.approach+scene.returning:1;
-    pollen(t,(.85+bloom*.36)*visible);
+    pollen(t,(.85+bloom*.36)*visible*reveal);
+    const dawn=4*lift*(1-lift);
+    shine(gold,heart.x,heart.y-12,144,dawn*.63);
+    shine(white,heart.x,heart.y-22,38,dawn*.55,115);
+    if(dawn>.001){
+      for(let i=0;i<36;i++){
+        const u=clamp(1.5*lift-(i%9)*.062);
+        const target=sites[i%6],side=1-2*(i%2);
+        const x=lerp(heart.x,target.x,u)+side*Math.sin(u*4+i)*26;
+        const y=lerp(heart.y,target.y,u)-Math.sin(u*Math.PI)*34;
+        const a=dawn*Math.sin(u*Math.PI);
+        shine(i%3?gold:opal,x,y,11,a*.7);
+        dot(x,y,1.1+.2*(i%4),'#fff5e6',a);
+      }
+    }
     wave(s,t,bloom);
     // The bite is a uniform screen-space transformation of the full model.
     // Only its apparent scale and position change, never atom IDs or bonds.
@@ -328,5 +352,6 @@ export function createView(canvas,model) {
     if(!s.paused)animate(s);
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   }
-  return {resize,draw,sites,charge,touch,shower,clear,fishAt:koi.at,leap:koi.start,leaping:koi.busy};
+  return {resize,draw,sites,charge,touch,shower,clear,fishAt:koi.at,leap:koi.start,leaping:koi.busy,
+    invite:flower.invite,traceable:()=>reveal>.84};
 }

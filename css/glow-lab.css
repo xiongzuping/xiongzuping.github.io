@@ -14,8 +14,8 @@
   width:min(61vw,120cqh,1230px);height:auto;aspect-ratio:1402/1122;
   transform:translate(-50%,-50%);z-index:auto;isolation:isolate;pointer-events:none;
 }
-.glow-lab .filaments img{
-  position:absolute;inset:0;object-fit:fill;object-position:center;
+.glow-lab .filaments :is(img,.lotus-stage){
+  position:absolute;inset:0;width:100%;height:100%;object-fit:fill;object-position:center;
   mask-image:linear-gradient(90deg,transparent,#000 21%,#000 95%,transparent),
     linear-gradient(180deg,transparent,#000 19%,#000 77%,transparent 99%);
   mask-composite:intersect;
@@ -68,7 +68,7 @@
 #glow-expand[aria-expanded=true] .expand,#glow-expand[aria-expanded=false] .collapse{display:none}
 #glow-sound[aria-pressed=true]{color:#ffdaa8}
 #pond-dialog{
-  margin:0;padding:0;border:none;width:100vw;height:100dvh;max-width:none;max-height:none;
+  margin:0;padding:0;border:none;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden;
   color:white;background:radial-gradient(ellipse at 50% 50%,#0e2339,#010613 72%);pointer-events:auto
 }
 #pond-dialog::backdrop{background:var(--night)}
