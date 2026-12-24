@@ -1,4 +1,4 @@
-import {createKoi} from './moon-koi.js?v=2';
+import {createKoi} from './moon-koi.js?v=3';
 import {createLotus,bloomClock} from './moon-lotus.js?v=2';
 
 // The lotus is the setting for the illustration. Only the hexapeptide uses

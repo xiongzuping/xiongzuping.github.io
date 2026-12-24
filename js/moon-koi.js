@@ -8,6 +8,7 @@ const ease=(a,b,t)=>{
 };
 const water=655,launch=.43,flight=2.07,land=launch+flight,end=3.84;
 const size=id=>id ? .88 : 1.01;
+const compact=matchMedia('(max-width:820px), (max-height:540px)');
 
 // Integrate fixed-length backbone segments, then project them onto the pond.
 // A rigid head and a travelling lateral wave leave most flex in the tail.
@@ -48,9 +49,12 @@ function spine(x,y,anchor,scale,view,angles){
 function route(lane,t,epoch,id){
   const time=t-epoch,dir=lane?-1:1;
   const a=(lane?-.39:.36)+time*(id ? .4 : .49)+.17*sin(1.14*time+id)-.12*id;
-  const rx=lane?105:119,rz=81;
-  const x=(lane?769:320)+dir*rx*sin(a);
-  const y=water+1+14*cos(a)+2.4*sin(t*.83+lane);
+  // Leave a wider channel between the two turns on phone screens.
+  const small=compact.matches;
+  const rx=small?(lane?90:101):(lane?105:119),rz=81;
+  const center=small?(lane?776:286):(lane?769:320);
+  const x=center+dir*rx*sin(a);
+  const y=water+1+(small?10:14)*cos(a)+2.4*sin(t*.83+lane);
   const depth=.5-.5*cos(a);
   // Continuous yaw even when the tangent crosses the negative x axis.
   return {x,y,depth,a,heading:q=>(lane?PI:0)-dir*(q+atan2((rz-rx)*sin(q)*cos(q),rx*cos(q)**2+rz*sin(q)**2))};
@@ -62,8 +66,9 @@ function swim(lane,t,epoch,id,crossing=null){
   // the reflected light. Interpolate headings, never the vertices of a fish.
   if(crossing){
     const s=(t-crossing.t)/end,dest=route(1-lane,t,crossing.t+end,id);
-    const u=ease(.08,.95,s);
-    x=mix(x,dest.x,u);y=mix(y,dest.y,u)+16*sin(PI*u);
+    // Start crossing at takeoff and clear the landing side before splashdown.
+    const u=compact.matches?ease(launch/end,.81,s):ease(.08,.95,s);
+    x=mix(x,dest.x,u);y=mix(y,dest.y,u)+(compact.matches?10:16)*sin(PI*u);
     depth=mix(depth,dest.depth,u)+.55*sin(PI*u);
     through=ease(0,.27,s)-ease(.74,1,s);
     const second=s>.5;
@@ -75,7 +80,7 @@ function swim(lane,t,epoch,id,crossing=null){
   const scale=size(id)*(1-.11*depth);
   const beat=t*(id?4.8:4.28)+.5*sin(t*1.2)+id*1.86;
   const drive=.71+.29*sin(t*1.16+id);
-  const body=spine(x,y,12,scale,.39,s=>{
+  const body=spine(x,y,12,scale,compact.matches ? .49 : .39,s=>{
     const f=s/150,q=a-(s-36)*scale/119;
     const yaw=mix(heading(q),target,through);
     const bend=(.025+.63*f*f*drive)*sin(beat-6.3*f);
