@@ -1,3 +1,5 @@
+import {createKoi} from './moon-koi.js?v=1';
+
 // The lotus is the setting for the illustration. Only the hexapeptide uses
 // molecular coordinates. All light, water and timing are artistic effects.
 export const W=1000,H=800;
@@ -53,6 +55,7 @@ export function createView(canvas,model) {
   const pearls=Object.fromEntries(Object.entries(pigment).map(([k,v])=>[k,pearl(v)]));
   const gold=halo('#ffc47e'),opal=halo('#77baff'),blush=halo('#fa87c8'),white=halo('#ffefce');
   const light=[gold,opal,blush,white];
+  const koi=createKoi(ctx,(x,y,r,a,ry)=>shine(gold,x,y,r,a,ry),dot,ripple);
   let seed=145;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const dust=Array.from({length:126},()=>({
@@ -302,11 +305,28 @@ export function createView(canvas,model) {
     project(t,s.tilt);
     ctx.clearRect(0,0,W,H);
     ctx.globalCompositeOperation='lighter';
-    pollen(t,.85+bloom*.36);
+    const scene=koi.draw(t);
+    const visible=scene?1-scene.approach+scene.returning:1;
+    pollen(t,(.85+bloom*.36)*visible);
     wave(s,t,bloom);
-    molecule(s,t,bloom);
+    // The bite is a uniform screen-space transformation of the full model.
+    // Only its apparent scale and position change, never atom IDs or bonds.
+    if(scene && scene.approach>0) {
+      const {mouth,lane,approach,bite,returning}=scene;
+      const tip=returning>0 ? {x:553,y:224} :
+        atoms.reduce((p,q)=>(lane?q.x>p.x:q.x<p.x)?q:p);
+      const scale=(1-.33*approach)*(1-bite)+returning;
+      if(scale>.006){
+        ctx.save();
+        const follow=returning>0?0:approach;
+        ctx.translate(lerp(tip.x,mouth.x,follow),lerp(tip.y,mouth.y,follow));
+        ctx.scale(scale,scale);ctx.translate(-tip.x,-tip.y);
+        molecule(s,t,bloom);
+        ctx.restore();
+      }
+    }else molecule(s,t,bloom);
     if(!s.paused)animate(s);
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   }
-  return {resize,draw,sites,charge,touch,shower,clear};
+  return {resize,draw,sites,charge,touch,shower,clear,fishAt:koi.at,leap:koi.start,leaping:koi.busy};
 }

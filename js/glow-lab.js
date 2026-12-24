@@ -1,24 +1,24 @@
-import {createView,W,H} from './glow-view.js?v=5';
+import {createView,W,H} from './glow-view.js?v=6';
 
 const copy={
   en:{
     name:'Moonlit lotus',play:'Light the peptide',info:'About the molecule',expand:'Open immersive view',close:'Close',
     resume:'Resume motion',pause:'Pause motion',audio:'Play chimes',lang:'中文',figure:'Molecular photophysics',
-    Gly:'Glycine',Sar:'Sarcosine',hint:'Trace the peptide',again:'Trace again',done:'In bloom',
-    help:'Sweep over the chain or tap to light six residues. Enter or Space lights one at a time. P pauses motion.',
+    Gly:'Glycine',Sar:'Sarcosine',hint:'Tap a koi or trace the peptide',again:'Trace again',done:'A kiss of light',
+    help:'Tap a koi or press K to feed it. Trace the chain, or use Enter or Space to light six residues. P pauses motion.',
     count:n=>n+' of 6 residues illuminated.',
     model:'Three repeats of glycine and sarcosine form this hexapeptide. The internal glycine amides can donate hydrogen bonds. Sarcosine’s amide nitrogen carries a methyl group in place of hydrogen.',
-    note:'The molecular geometry comes from a computational model. The lotus and moving light are artistic imagery. They do not show measured emission or a path of energy transfer.',
+    note:'The molecular geometry comes from a computational model. The koi, lotus and light are artistic imagery. The animation does not depict a chemical reaction, measured emission or an energy transfer pathway.',
     paper:'View the Nature Chemistry paper and citation'
   },
   zh:{
     name:'月下凝光',play:'点亮肽链',info:'关于这条六肽',expand:'沉浸欣赏',close:'关闭',
     resume:'继续光影',pause:'暂停光影',audio:'开启琴音',lang:'EN',figure:'分子光物理',
-    Gly:'甘氨酸',Sar:'肌氨酸',hint:'轻划肽链，点亮花心',again:'再次点亮',done:'凝光成花',
-    help:'划过肽链或轻触画面，依次点亮六个残基。回车或空格可逐个点亮，P 暂停。',
+    Gly:'甘氨酸',Sar:'肌氨酸',hint:'轻点锦鲤，或划过肽链',again:'再次点亮',done:'锦鲤衔光',
+    help:'点锦鲤或按 K 键投喂。划过肽链，或按回车、空格逐个点亮六个残基。P 暂停。',
     count:n=>'六个残基已点亮 '+n+' 个。',
     model:'甘氨酸（Gly）与肌氨酸（Sar）交替组成这条六肽。链内 Gly 的酰胺 N–H 可作为氢键供体。Sar 的酰胺氮已甲基化，没有 N–H。',
-    note:'分子构象来自计算建模。莲花与流光是艺术意象，光的颜色和轨迹不代表实测发射光谱或能量传递路径。',
+    note:'分子构象来自计算建模。锦鲤衔光与莲花是艺术意象，不代表化学反应、实测发射光谱或能量传递路径。',
     paper:'查看 Nature Chemistry 论文和引用信息'
   }
 };
@@ -42,13 +42,14 @@ function init(model) {
   let lang=navigator.language.startsWith('zh')?'zh':'en';
   let frame=0,last=0,visible=false,pointer=null,previous=-1,targetTilt=0;
   let audio=null,enabled=false;
+  let oneLeap=false;
   const count=()=>s.hits.filter(Number.isFinite).length;
   const text=(id,value)=>{el(id).textContent=value;};
   const describe=(node,label)=>{node.title=label;node.setAttribute('aria-label',label);};
   function hint() {
     const c=copy[lang],r=model.residues[s.focus];
     const label=r?r.name+' '+r.index+' · '+c[r.name]:c.hint;
-    text('hint',count()<6?label:s.paused?c.again:c.done);
+    text('hint',count()<6?label:s.paused&&!view.leaping()?c.again:c.done);
   }
   function state() {
     const c=copy[lang];
@@ -103,24 +104,37 @@ function init(model) {
   function reset() {
     s.finish=Infinity;s.hits.fill(Infinity);s.focus=previous=-1;view.clear();state();
   }
-  function light(i) {
-    if(!Number.isFinite(s.hits[i])){
-      s.hits[i]=s.time;
-      if(!s.paused)view.charge(i,s.time);
-      chime(i);
-      if(count()===6) {
-        s.finish=s.time;
-        if(!s.paused)view.shower(s.time);
-        chime(3,.42);chime(5,.69);
-      }
-      state();
+  function complete(lane){
+    s.finish=s.time;
+    if(!s.paused){
+      view.shower(s.time);
+      view.leap(lane,s.time);
     }
   }
-  function touchNext() {
-    if(count()===6){
-      if(!s.paused && s.time-s.finish<1.6)return;
-      reset();
+  function light(i) {
+    if(Number.isFinite(s.hits[i]))return;
+    s.hits[i]=s.time;
+    if(!s.paused)view.charge(i,s.time);
+    chime(i);
+    if(count()===6) {
+      // The fish nearest the last residue jumps. They trade sides on landing.
+      complete(i<3?0:1);
+      chime(3,.42);chime(5,.69);
     }
+    state();
+  }
+  function feed(lane){
+    if(view.leaping())return;
+    if(count()===6)reset();
+    // An explicit tap can play one leap with ambient motion switched off.
+    if(s.paused){oneLeap=true;pauseMotion(false);}
+    s.hits.fill(s.time);
+    complete(lane);
+    state();view.draw(s);
+  }
+  function touchNext() {
+    if(view.leaping())return;
+    if(count()===6)reset();
     s.focus=s.hits.indexOf(Infinity);
     light(s.focus);
     view.draw(s);
@@ -131,7 +145,10 @@ function init(model) {
       const dt=last?Math.min(.065,(now-last)/1000):0;
       last=now;s.time+=dt;
       s.tilt+=(targetTilt-s.tilt)*(1-Math.exp(-dt*3.5));
-      if(s.time-s.finish>4.9)reset();
+      if(s.time-s.finish>4.4){
+        reset();
+        if(oneLeap){oneLeap=false;pauseMotion(true);}
+      }
       view.draw(s);
     }
     sync();
@@ -152,6 +169,7 @@ function init(model) {
   }
   function pauseMotion(value) {
     s.paused=value;
+    if(value)oneLeap=false;
     clearPointer();view.clear();state();view.draw(s);sync();
   }
   pause.addEventListener('click',()=>pauseMotion(!s.paused));
@@ -161,6 +179,11 @@ function init(model) {
     const r=canvas.getBoundingClientRect();
     s.x=(e.clientX-r.x)*W/r.width;s.y=(e.clientY-r.y)*H/r.height;
     s.inside=true;
+    if(view.leaping())return;
+    if(tap && s.y>570){
+      const lane=view.fishAt(s.x,s.y,Math.max(27,19*W/r.width));
+      if(lane>=0){feed(lane);return;}
+    }
     targetTilt=Math.max(-.95,Math.min(.95,(s.y-233)/235));
     let best=-1,distance=Infinity;
     for(const [i,site] of view.sites.entries()){
@@ -171,7 +194,7 @@ function init(model) {
     const current=near?best:-1;
     if(s.focus!==current){s.focus=current;hint();}
     if(tap){
-      if(count()===6 && (s.paused || s.time-s.finish>1.6))reset();
+      if(count()===6)reset();
       if(!s.paused)view.touch(s.x,s.y,s.time);
     }
     // A fast sweep may cross several residues between successive events.
@@ -202,7 +225,8 @@ function init(model) {
   canvas.addEventListener('keydown',e=>{
     if(e.key===' ' || e.key==='Enter'){e.preventDefault();if(!e.repeat)touchNext();}
     if(e.key.toLowerCase()==='p' && !e.repeat)pauseMotion(!s.paused);
-    if(e.key==='ArrowRight'||e.key==='ArrowLeft') {
+    if(e.key.toLowerCase()==='k' && !e.repeat)feed(s.focus<3?0:1);
+    if(!view.leaping() && (e.key==='ArrowRight'||e.key==='ArrowLeft')) {
       e.preventDefault();
       const i=s.focus<0?(e.key==='ArrowRight'?0:5):(s.focus+(e.key==='ArrowRight'?1:5))%6;
       s.focus=i;light(i);hint();view.draw(s);
