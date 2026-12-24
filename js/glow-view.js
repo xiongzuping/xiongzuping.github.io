@@ -1,5 +1,5 @@
-import {createKoi} from './moon-koi.js?v=1';
-import {createLotus,bloomClock} from './moon-lotus.js?v=1';
+import {createKoi} from './moon-koi.js?v=2';
+import {createLotus,bloomClock} from './moon-lotus.js?v=2';
 
 // The lotus is the setting for the illustration. Only the hexapeptide uses
 // molecular coordinates. All light, water and timing are artistic effects.

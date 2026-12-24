@@ -1,132 +1,196 @@
-// The two koi belong to the illustration, not to the molecular model.
-// Lengths below are in the same 1000 x 800 artboard as the lotus.
-const {sin,cos,PI,hypot}=Math;
+import {koiSurface} from './koi-skin.js?v=1';
+
+const {sin,cos,PI,hypot,atan2,min,max}=Math;
 const mix=(a,b,f)=>a+(b-a)*f;
 const ease=(a,b,t)=>{
-  const f=Math.min(1,Math.max(0,(t-a)/(b-a)));
+  const f=min(1,max(0,(t-a)/(b-a)));
   return f*f*(3-2*f);
 };
-const water=644;
-const launch=.34, flight=2.36, land=launch+flight, end=3.84;
+const water=655,launch=.43,flight=2.07,land=launch+flight,end=3.84;
+const size=id=>id ? .88 : 1.01;
 
-// The swimmer turns in a shallow ellipse. Sample a flexible spine from lip
-// to tail, with a wave travelling backwards along it. Each rib then carries
-// the markings, scales and fins as the fish bends.
-function swim(lane,t,phase,size){
-  const dir=lane?-1:1,cx=lane?790:309,rx=lane?96:105;
-  const ribs=[];
-  for(let i=0;i<=50;i++){
-    const s=i*3,f=s/150,a=phase-s*size/rx;
-    const wiggle=(1+10*f*f)*sin(t*3.9-s*.061+lane*2);
-    const x=cx+dir*(rx+wiggle)*sin(a);
-    const y=water-4+(21+wiggle*.49)*Math.tanh(2.75*cos(a))+sin(t*1.3+a);
-    const mag=hypot(cos(a),.55*sin(a));
-    ribs.push({x,y,nx:dir*size*.48*sin(a)/mag,ny:size*.78*cos(a)/mag});
+// Integrate fixed-length backbone segments, then project them onto the pond.
+// A rigid head and a travelling lateral wave leave most flex in the tail.
+// Positive z is towards the viewer. A roll rotates the fin attachments too.
+function spine(x,y,anchor,scale,view,angles){
+  const sv=sin(view),cv=cos(view);
+  const vector=(x,y,z)=>({x,y:y*cv+z*sv,z:z*cv-y*sv});
+  const nodes=[];
+  let cx=0,cy=0,cz=0;
+  for(let j=0;j<=52;j++){
+    const [a,p,b]=angles(j*3),ca=cos(a),sa=sin(a),cp=cos(p),sp=sin(p),cb=cos(b),sb=sin(b);
+    const forward=vector(ca*cp,sp,sa*cp);
+    const lateral=vector(-sa*cb+ca*sp*sb,-cp*sb,ca*cb+sa*sp*sb);
+    const dorsal=vector(ca*sp*cb+sa*sb,-cp*cb,sa*sp*cb-ca*sb);
+    if(j){
+      const prev=nodes[j-1].forward;
+      cx-=1.5*scale*(forward.x+prev.x);
+      cy-=1.5*scale*(forward.y+prev.y);
+      cz-=1.5*scale*(forward.z+prev.z);
+    }
+    nodes.push({x:cx,y:cy,z:cz,forward,lateral,dorsal});
   }
-  return ribs;
+  const dx=x-nodes[anchor].x,dy=y-nodes[anchor].y;
+  for(const p of nodes){p.x+=dx;p.y+=dy;}
+  const rig=s=>{
+    const j=min(51,Math.floor(s/3)),f=s/3-j,l=nodes[j],r=nodes[j+1];
+    if(!f)return l;
+    const tween=(a,b)=>({x:mix(a.x,b.x,f),y:mix(a.y,b.y,f),z:mix(a.z,b.z,f)});
+    return {...tween(l,r),lateral:tween(l.lateral,r.lateral),dorsal:tween(l.dorsal,r.dorsal),forward:tween(l.forward,r.forward)};
+  };
+  function at(s,l=0,d=0){
+    const p=rig(s),L=p.lateral,D=p.dorsal;
+    return [p.x+scale*(l*L.x+d*D.x),p.y+scale*(l*L.y+d*D.y)];
+  }
+  return {rig,at,scale,nodes};
 }
-function blend(a,b,v){
-  return a.map((p,i)=>{
-    const q=b[i];
-    return {x:mix(p.x,q.x,v),y:mix(p.y,q.y,v),nx:mix(p.nx,q.nx,v),ny:mix(p.ny,q.ny,v)};
+
+function route(lane,t,epoch,id){
+  const time=t-epoch,dir=lane?-1:1;
+  const a=(lane?-.39:.36)+time*(id ? .4 : .49)+.17*sin(1.14*time+id)-.12*id;
+  const rx=lane?105:119,rz=81;
+  const x=(lane?769:320)+dir*rx*sin(a);
+  const y=water+1+14*cos(a)+2.4*sin(t*.83+lane);
+  const depth=.5-.5*cos(a);
+  // Continuous yaw even when the tangent crosses the negative x axis.
+  return {x,y,depth,a,heading:q=>(lane?PI:0)-dir*(q+atan2((rz-rx)*sin(q)*cos(q),rx*cos(q)**2+rz*sin(q)**2))};
+}
+function swim(lane,t,epoch,id,crossing=null){
+  let {x,y,depth,a,heading}=route(lane,t,epoch,id);
+  let through=0,target=0;
+  // Turn the companion toward the far shore first, then let it glide through
+  // the reflected light. Interpolate headings, never the vertices of a fish.
+  if(crossing){
+    const s=(t-crossing.t)/end,dest=route(1-lane,t,crossing.t+end,id);
+    const u=ease(.08,.95,s);
+    x=mix(x,dest.x,u);y=mix(y,dest.y,u)+16*sin(PI*u);
+    depth=mix(depth,dest.depth,u)+.55*sin(PI*u);
+    through=ease(0,.27,s)-ease(.74,1,s);
+    const second=s>.5;
+    if(second){a=dest.a;heading=dest.heading;}
+    const reference=second?route(1-lane,0,0,id):route(lane,crossing.t,epoch,id);
+    target=(lane?PI:0);
+    target+=2*PI*Math.round((reference.heading(reference.a)-target)/(2*PI));
+  }
+  const scale=size(id)*(1-.11*depth);
+  const beat=t*(id?4.8:4.28)+.5*sin(t*1.2)+id*1.86;
+  const drive=.71+.29*sin(t*1.16+id);
+  const body=spine(x,y,12,scale,.39,s=>{
+    const f=s/150,q=a-(s-36)*scale/119;
+    const yaw=mix(heading(q),target,through);
+    const bend=(.025+.63*f*f*drive)*sin(beat-6.3*f);
+    const pitch=.033*sin(t*1.1-f*2)-.16*sin(q)*(1-through);
+    return [yaw+bend,pitch,.14*sin(q)*cos(yaw)+.07*sin(beat-4*f)];
   });
+  return {...body,depth,beat};
 }
-// Ballistic arc. Follow its tangent at the snout, with increasing lag down
-// the back. The tail is last to leave and to enter the water.
-function leap(start,finish,u,size){
-  const dir=Math.sign(finish-start);
-  const h=443,dx=Math.abs(finish-start);
-  let x=mix(start,finish,u),y=water-4*h*u*(1-u);
-  const ribs=[];
-  for(let i=0;i<=50;i++){
-    const f=i/50;
-    const angle=Math.atan2(4*h*(2*u-1),dx)
-      -(.38+.60*sin(PI*u)**4)*f+.48*f*sin(10*u-5*f);
-    const w=size*(1.14+.30*sin(PI*u));
-    ribs.push({x,y,nx:-dir*w*sin(angle),ny:w*cos(angle)});
-    x-=dir*3*w*cos(angle);y-=3*w*sin(angle);
-  }
-  return ribs;
+
+// The snout leads a ballistic arc. The rest of the backbone follows with
+// progressively delayed pitch and a diminishing lateral tail beat.
+function leap(x,to,u,id,t){
+  const dir=Math.sign(to-x),h=450,dx=Math.abs(to-x);
+  const body=spine(mix(x,to,u),water-4*h*u*(1-u),0,size(id)*1.06,.04,s=>{
+    const f=s/150;
+    const p=atan2(4*h*(2*(u-.128*f)-1),dx);
+    const yaw=(dir>0?0:PI)+(.11+.41*f*f)*sin(t*6-5.8*f+id);
+    return [yaw,p+.15*f*sin(7*u-3*f),dir*(-.24+.19*sin(5*u-.7))];
+  });
+  return {...body,beat:t*6,depth:0};
 }
 
 export function createKoi(c,glow,glint,ripple) {
+  const surface=koiSurface();
   let epoch=0,swapped=0,jump=null;
   const lanes=[null,null];
-  const size=id=>id ? .96 : 1.08;
-  const idle=(lane,t,origin,id)=>swim(lane,t,(t-origin)*(lane ? .37 : .41)+(lane ? .62 : .93),size(id));
-  function fish(ribs,id,t,alpha,air,open) {
-    const at=(u,v=0)=>{
-      const i=Math.min(49,Math.floor(u/3)),k=u/3-i,p=ribs[i],q=ribs[i+1];
-      return [mix(p.x,q.x,k)+v*mix(p.nx,q.nx,k),mix(p.y,q.y,k)+v*mix(p.ny,q.ny,k)];
+  function fish(body,id,t,alpha,air,open){
+    const {at,rig,scale,beat}=body;
+    const stroke=(pts,color,width)=>{
+      c.beginPath();c.moveTo(...pts[0]);
+      for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);
+      c.lineWidth=width;c.strokeStyle=color;c.stroke();
     };
-    // All curves are specified in the fish's own length and width coordinates.
-    function path(points,fill,line,width=.7){
-      c.beginPath();c.moveTo(...at(...points[0]));
-      for(let n=1;n<points.length;n++){
-        const p=points[n];
-        if(p.length===2)c.lineTo(...at(...p));
-        else c.bezierCurveTo(...at(p[0],p[1]),...at(p[2],p[3]),...at(p[4],p[5]));
+    const spot=(point,r,fill)=>{
+      c.beginPath();c.arc(...point,r*scale,0,2*PI);c.fillStyle=fill;c.fill();
+    };
+    // Fan-shaped membranes and fin rays are tied to the local body axes.
+    // The two lobes of the tail are vertical, unlike the paired ventral fins.
+    function fin(root,tip,point,rays,weight){
+      const edge=[];
+      for(let i=0;i<=rays;i++)edge.push(point(i/rays,1));
+      const g=c.createLinearGradient(...root,...tip);
+      g.addColorStop(0,id?'#df9022f5':'#cc805fee');
+      g.addColorStop(.38,id?'#f6c457ca':'#f5dbbfcd');
+      g.addColorStop(.8,id?'#ffed9a88':'#f4f3ee8e');
+      g.addColorStop(1,'#d5e4ed4a');
+      c.beginPath();c.moveTo(...root);
+      for(let n=1;n<6;n++)c.lineTo(...point(0,n/6));
+      for(const q of edge)c.lineTo(...q);
+      for(let n=5;n>=0;n--)c.lineTo(...point(1,n/6));
+      c.closePath();c.fillStyle=g;c.fill();
+      for(let i=0;i<=rays;i++){
+        const pts=[];
+        for(let j=0;j<=6;j++)pts.push(point(i/rays,j/6));
+        stroke(pts,i===0?'#f5e8c9ad':i%2?'#70554f69':'#fff1cf94',weight*(i===0?1.25:.68));
       }
-      if(fill){c.closePath();c.fillStyle=fill;c.fill();}
-      if(line){c.lineWidth=width;c.strokeStyle=line;c.stroke();}
     }
-    function gradient(from,to,colors){
-      const g=c.createLinearGradient(...at(...from),...at(...to));
-      colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col));
-      return g;
+    function tail(){
+      const wave=sin(beat-6.2);
+      for(const sign of [-1,1]){
+        const point=(u,v)=>{
+          const reach=42-21*u+3.9*sin(u*PI)+2*wave*sign;
+          return at(99+v*reach,6*v*v*wave,
+            sign*(1-u)*(5+v*(13+2*wave)+3.4*sin(PI*v))+2.6*sin(PI*v)*wave);
+        };
+        fin(at(101),point(0,1),point,12,.76);
+      }
     }
-    function spot(u,v,r,color){
-      c.beginPath();c.arc(...at(u,v),r,0,2*PI);c.fillStyle=color;c.fill();
+    function paired(side,pelvic){
+      const f=pelvic ? .59 : 1,s=pelvic?61:25,l=side*(pelvic?8.9:11.6);
+      const phase=t*2.86+side*.8+id;
+      const wave=sin(phase),spread=1-.37*air+.13*wave;
+      const point=(u,v)=>{
+        const fan=sin(PI*u);
+        const length=18+8*u+6*fan+2.6*wave;
+        return at(s+6*u+v*length*f,
+          l+side*f*v*(16-13*u+6*fan)*spread,
+          -5.7-f*v*(6+4.6*wave+2*fan)+f*1.7*sin(PI*v+phase));
+      };
+      fin(point(0,0),point(.25,1),point,10,.68);
+    }
+    function dorsal(){
+      const point=(u,v)=>at(36+47*u+9*v,(.5+2.6*v)*sin(beat-1.4-u*3),
+        16.2-11*u*u+v*(3+8*(1-u)**2+3*cos(2*PI*u)));
+      fin(point(0,0),point(.09,1),point,21,.73);
     }
     c.save();c.globalCompositeOperation='source-over';c.globalAlpha=alpha;
-    const bone=id?'#fff0b9':'#fff4e1',rim=id?'#ffedb8c2':'#e2f5ffe3';
-    const silk=gradient([79,0],[147,0],id?['#ef9a3fdd','#ffdea093','#fffbd831']:['#ff9d78db','#ffe0caaf','#ebfaff37']);
-    const tail=3.8*sin(t*4.6+id);
+    c.lineJoin=c.lineCap='round';
+    const near=Math.sign(rig(26).lateral.z)||1;
+    tail();
+    paired(-near,false);paired(-near,true);
+    const high=rig(50).dorsal.z>0;
+    if(!high)dorsal();
+    const showNear=Math.abs(rig(26).lateral.z)>.28;
+    if(!showNear){paired(near,true);paired(near,false);}
+    surface(c,rig,id,t,scale);
+    if(high)dorsal();
+    if(showNear){paired(near,true);paired(near,false);}
     for(const side of [-1,1]){
-      // Two translucent, independently flexing lobes, each with fin rays.
-      const a=side,d=tail+17*a;
-      path([[82,0],[97,9*a,116,23*a,147,d],[128,tail+14*a,122,2*a,100,1*a],
-        [94,0,90,0,82,0]],silk,rim,.83);
-      for(let j=1;j<5;j++){
-        const k=j/5;
-        path([[88,0],[108,a*(2+12*k),117,a*(1+18*k),119+26*k,d*k]],null,'#fff8df85',.48);
-      }
-      const w=1.6*sin(5*t+a+id)+air*4;
-      const fin=gradient([30,8*a],[49,26*a],['#ffb65fc9','#ffe8c5a3','#ecf7ff33']);
-      path([[22,9*a],[24,18*a,38,(29+w)*a,52,(26+w)*a],
-        [49,19*a,43,15*a,35,10*a]],fin,rim);
-      for(let j=1;j<5;j++)path([[24,10*a],[31,(14+j)*a,36,(17+1.6*j)*a,41+j*1.7,(18+1.7*j+w)*a]],null,'#fff8e68a',.48);
-      path([[59,5*a],[62,11*a,72,16*a,80,14*a],[75,10*a,72,8*a,67,4*a]],fin,rim,.6);
+      const eye=rig(11);
+      const facing=eye.lateral.z*side*.8+eye.dorsal.z*.41+eye.forward.z*.4;
+      if(facing<-.1)continue;
+      const e=at(11,side*10.8,3.3);
+      spot(e,2.35,'#825336');spot(e,1.99,'#e8b355');spot(e,1.53,'#171926');
+      spot([e[0]-.47,e[1]-.58],.61,'#fefaff');
+      const lip=at(2,side*3.6,-1.2);
+      c.beginPath();c.moveTo(...lip);
+      c.quadraticCurveTo(...at(3,side*9,-3),...at(9,side*10.9,-4+sin(beat)*1.1));
+      c.strokeStyle=id?'#deb673b8':'#d7bcafa8';c.lineWidth=.71;c.stroke();
     }
-    const pearl=gradient([32,-14],[32,14],id?
-      ['#aa583c','#f3a333','#fff0ae','#f9bf51','#b85c31']:
-      ['#ab95aa','#ffe9e0','#fffef8','#ffe6cf','#a8b4cb']);
-    const body=[[0,0],[1,-6,10,-11,21,-12],[34,-15,45,-13,57,-10],
-      [69,-7,80,-3,91,-3],[93,-1,93,1,91,3],[80,3,69,7,57,10],
-      [45,13,34,15,21,12],[10,11,1,6,0,0]];
-    path(body,pearl,bone,.95);
-    c.save();c.clip();
-    const patch=gradient([30,-13],[30,13],id?
-      ['#cb702ceb','#fff5b5dd','#ffe5a0dd','#c47138f5']:
-      ['#c83232','#fa5131','#ff803a','#e23e2e','#862445']);
-    path([[5,0],[8,-9,14,-10,21,-6],[22,-2,16,0,19,5],[13,10,7,7,5,0]],patch);
-    path([[25,-13],[35,-18,44,-9,41,-4],[39,1,49,0,48,7],
-      [39,11,41,14,31,12],[24,7,30,2,25,-2],[22,-6,26,-7,25,-13]],patch);
-    path([[53,-8],[58,-12,65,-7,69,-5],[65,-2,70,2,61,5],[52,7,56,1,50,-2]],patch);
-    path([[73,5],[73,0,79,-4,85,-3],[89,2,86,2,85,5]],patch);
-    for(let row=-2;row<=2;row++)for(let u=24+Math.abs(row%2)*2;u<76;u+=5){
-      const y=row*3.4;
-      path([[u,y-1.8],[u+3,y-1,u+3,y+1,u,y+1.8]],null,'#fffce589',.43);
+    if(rig(0).forward.z>-.32){
+      const lip=at(0,0,-1);
+      spot(lip,1.56+open*2.1,id?'#c9873b':'#d48b79');
+      if(open>.02)spot(lip,open*2.83,'#511f23');
     }
-    path([[14,-8],[30,-14,46,-11,61,-7]],null,'#fffbe4cf',1.5);
-    path([[22,-1],[38,-6,51,-2,73,0],[46,1,37,4,22,-1]],'#fffade77','#fffde596',.5);
-    c.restore();
-    for(const a of [-1,1]){
-      spot(10,8*a,2.1,bone);spot(10,8*a,1.55,'#39233a');spot(9.6,7.6*a,.63,'white');
-      path([[3,3*a],[1,7*a,6,9*a,5,13*a]],null,'#ffe8b0cb',.67);
-      path([[18,8*a],[21,7*a,23,5*a,24,3*a]],null,'#ac463671',.7);
-    }
-    if(open>.02)spot(1,0,3.3*open,'#ae3828');
     c.restore();
   }
   function splash(x,age,dir){
@@ -144,64 +208,103 @@ export function createKoi(c,glow,glint,ripple) {
       glint(px,py,.7+(j%5)*.27,'#fff6dd',v);
     }
   }
-  function swimmer(p,id,t,a=1) {
-    glow(p[12].x,p[12].y,78,.22*a,31);
-    fish(p,id,t,.9*a,0,0);
-    c.save();c.globalCompositeOperation='lighter';
-    const {x,y}=p[39];
-    for(let j=0;j<4;j++){
-      const phase=t*2+j*2.3;
-      glint(x+20*sin(phase),y+10*cos(j*1.7),1.15,'#ffefcf',a*.61);
+  function swimmer(body,id,t,fade=1){
+    if(fade<=0)return;
+    const {rig,at,depth}=body,center=rig(45);
+    // Leave a soft displaced shadow under the swimmer and broken glints on
+    // the surface above its back, so it reads as immersed even while gliding.
+    c.save();c.globalCompositeOperation='source-over';
+    c.globalAlpha=fade*(.53-.13*depth);
+    c.translate(center.x+4,center.y+9);
+    c.rotate(atan2(center.forward.y,center.forward.x));
+    c.scale(83-23*Math.abs(center.forward.z),18);
+    const shade=c.createRadialGradient(0,0,0,0,0,1);
+    shade.addColorStop(0,'#020b19cf');shade.addColorStop(1,'#03102600');
+    c.fillStyle=shade;c.fillRect(-1,-1,2,2);
+    c.restore();
+    fish(body,id,t,fade*(.94-.21*depth),0,0);
+    // Surface light crosses both the flank and the translucent fins.
+    c.save();
+    c.globalCompositeOperation='source-atop';
+    c.globalAlpha=fade*(.1+.15*depth);
+    c.fillStyle='#143d64';c.fillRect(center.x-129,center.y-69,258,138);
+    for(let k=0;k<8;k++){
+      const y=center.y+(k-4)*7.3+3.8*sin(k*2.1-t);
+      const x=center.x+38*cos(k*4.1+t*.51);
+      c.globalAlpha=fade*(.1+.08*sin(t*1.96+k));
+      c.strokeStyle=k%3?'#cceaff':'#ffe7bf';
+      c.lineWidth=1.2+1.8*(.5+.5*sin(k*1.74+t));
+      c.beginPath();c.moveTo(x-77,y);
+      c.bezierCurveTo(x-20,y+4,x+2,y-5,x+71,y+1.9*sin(t+k));c.stroke();
+    }
+    c.restore();
+    c.save();
+    c.globalCompositeOperation='lighter';
+    for(let i=0;i<9;i++){
+      const s=8+11*i,m=at(s,0,0);
+      const v=sin(t*2.14+i*1.97+id);
+      const x=m[0]+v*6,y=m[1]+4*sin(.8*t+3*i);
+      glow(x,y,12+6*v,fade*(.11+.06*v),.9);
+    }
+    c.restore();
+    // A short V wake starts alongside the gills and fades behind the fins.
+    const forward=rig(24).forward;
+    const heading=atan2(forward.z,forward.x);
+    c.save();
+    c.globalCompositeOperation='source-over';
+    c.translate(rig(22).x,rig(22).y);c.scale(1,.24);c.rotate(heading);
+    c.strokeStyle='#e9f8ff';c.lineWidth=1.1;
+    for(const side of [-1,1]){
+      for(let j=0;j<3;j++){
+        const u=(t*.81+j/3)%1;
+        c.globalAlpha=max(0,fade*(1-depth*.74)*sin(PI*u)*.48);
+        c.beginPath();c.moveTo(15-54*u,side*(19+12*u));
+        c.quadraticCurveTo(8-73*u,side*(30+14*u),-34-68*u,side*(32+21*u));
+        c.stroke();
+      }
     }
     c.restore();
   }
   function start(lane,t){
     if(jump)return;
-    const nose=idle(lane,t,epoch,lane^swapped)[0];
-    jump={t,lane,x:nose.x,to:lane?266:840};
+    const pos=swim(lane,t,epoch,lane^swapped).rig(0);
+    jump={t,lane,x:pos.x,to:lane?282:821};
   }
   function at(x,y,pad){
     if(jump)return -1;
-    return lanes.findIndex(p=>p && p.some((q,i)=>i%3===0 && hypot(q.x-x,q.y-y)<pad));
+    return lanes.findIndex(body=>body && body.nodes.some((p,i)=>i%2===0 && hypot(p.x-x,p.y-y)<pad));
   }
-  function draw(t) {
+  function draw(t){
     if(jump && t-jump.t>=end){
       swapped^=1;epoch=jump.t+end;jump=null;
     }
     if(!jump){
       for(let lane=0;lane<2;lane++){
         const id=lane^swapped;
-        lanes[lane]=idle(lane,t,epoch,id);
+        lanes[lane]=swim(lane,t,epoch,id);
         swimmer(lanes[lane],id,t);
       }
       return null;
     }
     const {lane,x,to}=jump,id=lane^swapped,a=t-jump.t,u=(a-launch)/flight;
-    const other=1-id,dir=lane?-1:1;
-    // The second fish crosses the pool while its partner is in the air.
-    const v=ease(.06,end,a),next=jump.t+end;
-    const from=idle(1-lane,t,epoch,other),dest=idle(lane,t,next,other);
-    const swimThrough=blend(from,dest,v);
-    for(const q of swimThrough)q.y-=11*sin(PI*v);
-    const depth=ease(.08,.34,v)-ease(.66,.92,v);
-    if(depth<1)swimmer(swimThrough,other,t,1-depth);
-    const arc=leap(x,to,Math.max(0,u),size(id));
-    const flying=a<launch?blend(idle(lane,t,epoch,id),arc,ease(0,launch,a)):arc;
-    const mouth=flying[0];
-    if(a<land+.41){
+    const other=1-id,dir=lane?-1:1,next=jump.t+end;
+    // The second koi slips underneath the flower and resurfaces opposite.
+    swimmer(swim(1-lane,t,epoch,other,jump),other,t,1-.33*sin(PI*a/end));
+    if(a<launch)swimmer(swim(lane,t,epoch,id),id,t,1-ease(0,launch,a));
+    const flying=leap(x,to,max(0,u),id,t);
+    const mouth=flying.rig(0);
+    if(a>=launch && a<land+.45){
       c.save();
-      // Submerge each part of the body as it crosses the water line.
-      c.beginPath();c.rect(0,0,1000,water+36*(1-ease(0,launch,a))+4);c.clip();
-      glow(flying[12].x,flying[12].y,112,.23);
-      fish(flying,id,t,1,ease(0,launch,a),ease(.21,.32,u)-ease(.56,.63,u));
+      c.beginPath();c.rect(0,0,1000,water+2);c.clip();
+      fish(flying,id,t,1,1,ease(.22,.33,u)-ease(.47,.57,u));
       c.restore();
     }
-    if(a>land+.26)swimmer(idle(1-lane,t,next,id),id,t,ease(land+.26,end,a));
+    if(a>land+.22)swimmer(swim(1-lane,t,next,id),id,t,ease(land+.22,end,a));
     splash(x,a-launch+.05,dir);
     splash(to,a-land,-dir);
     const flash=ease(.21,.45,u)-ease(.54,.74,u);
     if(flash>0){
-      glow(mouth.x,mouth.y,72,flash);
+      glow(mouth.x,mouth.y,49,flash*.44);
       for(let j=0;j<18;j++){
         const r=13+((19*j+95*a)%53),angle=j*2.4+a;
         glint(mouth.x+r*cos(angle),mouth.y+r*sin(angle),1+j%3*.35,'#fff1ba',flash*(1-r/71));

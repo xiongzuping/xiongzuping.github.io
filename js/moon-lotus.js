@@ -72,7 +72,7 @@ function pool(r,g,b) {
   c.fillStyle=h;c.fillRect(0,0,160,160);
   return image;
 }
-const honey=pool(255,182,88),lilac=pool(205,139,246),moon=pool(86,171,253);
+const honey=pool(255,182,88),lilac=pool(205,139,246),moon=pool(86,171,253),shadow=pool(1,12,30);
 const stages=Array.from({length:25},(_,j)=>{
   const u=j/24,v=1-u;
   return {u,v,a:3*v*v*u,b:3*v*u*u,d:u*u*u,
@@ -86,7 +86,7 @@ export function createLotus(overlay) {
   stage.setAttribute('aria-hidden','true');
   const backdrop=document.createElement('canvas'),bg=backdrop.getContext('2d');
   const reflection=document.createElement('canvas');
-  reflection.width=600;reflection.height=108;
+  reflection.width=420;reflection.height=92;
   const water=reflection.getContext('2d');
   let loaded=false;
   function halo(pic,x,y,w,h,opacity){
@@ -103,9 +103,9 @@ export function createLotus(overlay) {
       bg.drawImage(plate,0,0,1402,442,0,0,1000,315);
       bg.fillStyle=grad(bg,[0,212],[0,315],['#0b182900','#0b1829']);
       bg.fillRect(0,212,1000,104);
-      bg.drawImage(plate,0,875,1402,247,0,624,1000,176);
-      bg.fillStyle=grad(bg,[0,594],[0,641],['#12253f00','#142338','#19283b00']);
-      bg.fillRect(0,594,1000,47);
+      bg.drawImage(plate,0,875,1402,247,0,606,1000,194);
+      bg.fillStyle=grad(bg,[0,576],[0,664],['#12253f00','#11233a','#0e2138','#14253c66','#19283b00']);
+      bg.fillRect(0,576,1000,89);
       loaded=true;
     }
     const haze=bg.createRadialGradient(589,491,0,589,491,471);
@@ -147,11 +147,13 @@ export function createLotus(overlay) {
     const length=hypot(reach,rise);
     const angle=mix(.17+.045*ring+.052*cos(phase),atan2(reach,rise),q)+.025*pulse+.01*flutter;
     const L=mix(287+ring*35+18*sin(phase)-az*42,length,q),r=L*sin(angle),h=L*cos(angle);
-    const x0=baseX+ax*2,y0=baseY+az*1.6;
+    // The bases are distributed around a submerged receptacle. Their lower
+    // edges disappear into the pool at different depths as the flower rises.
+    const x0=baseX+ax*3,y0=baseY+az*3+19;
     const curve=(1-q)*(.31+.036*cos(phase))*L;
     const r1=r*.47+curve*1.38,r2=r*.62+curve*.93;
     const h1=h*(.15+.13*ring)+curve*.36, h2=h*(.98-.1*ring)+q*L*(.13-ring*.07+.045*sin(phase));
-    const tip=[x0+ax*r,y0-h+.115*az*r];
+    const tip=[baseX+ax*r,baseY-h+.115*az*r];
     const tilt=atan2(ax*r,h-.115*az*r);
     const bend=tilt+twist*.43+.042*pulse;
     for(let j=0;j<stages.length;j++){
@@ -159,20 +161,20 @@ export function createLotus(overlay) {
       const R=a*r1+b*r2+d*r, Y=a*h1+b*h2+d*h;
       const w=width*bell*(.84+Math.abs(az)*.15)*(1-.37*q*ax*ax),fold=sin(u*PI*1.65+phase);
       const roll=bend+sign*(.45-u)*.44+.08*fold;
-      p.x=x0+ax*R+curl*(5*flutter+10*sin(phase));
-      p.y=y0-Y+az*R*.115+curl*(4*pulse+5*cos(phase));
+      p.x=baseX+(x0-baseX)*v*v+ax*R+curl*(5*flutter+10*sin(phase));
+      p.y=baseY+(y0-baseY)*v*v-Y+az*R*.115+curl*(4*pulse+5*cos(phase));
       p.wx=w*cos(roll);
       p.wy=w*sin(roll);
       p.cx=w*ax*(.11+.11*v);
       p.cy=-w*(.12+.12*u+.05*fold);
-      if(z>0)p.y-=w*.31*q;
-      if(i===14 || i===15) p.y+=curl*q*14*sin((u-.12)*tau+sign*.22);
+      if(z>0)p.y-=w*.44*q;
+      if(i===14 || i===15) p.y+=curl*q*(13*sin((u-.12)*tau+sign*.22)-12);
       // The two nearest blades roll past each other as they lower toward
       // the water. Their lips turn back at different points along the rib.
       if(i>=20){
         const left=i===20;
-        const edgeX=x0+a*(left?42:-47)+b*(left?-83:151)+d*ax*r;
-        const edgeY=y0-a*(left?67:57)-b*(left?52:116)+d*(-h+.115*az*r);
+        const edgeX=baseX+(x0-baseX)*v*v+a*(left?51:-55)+b*(left?-83:151)+d*ax*r;
+        const edgeY=baseY+(y0-baseY)*v*v-a*(left?67:57)-b*(left?52:116)+d*(-h+.115*az*r);
         p.x=mix(p.x,edgeX+curl*4*flutter,q);
         p.y=mix(p.y,edgeY+curl*(pulse*3+sin(5*u+phase)*7),q);
         p.wx=mix(p.wx,bell*(left?-.3:.49)*width,q);
@@ -207,6 +209,8 @@ export function createLotus(overlay) {
     halo(honey,tip[0],tip[1],56,61,.29+.09*flutter);
     halo(honey,baseX,baseY-95,205,183,front?.13:.34);
     c.globalCompositeOperation='source-over';
+    c.fillStyle=grad(c,[0,565],[0,631],['#2e335500','#39406418','#211e41be']);
+    c.globalAlpha=1;c.fillRect(0,565,1000,75);
     const litEdge=grad(c,base,tip,['#ffe0a9','#ffecddab','#d1daff6b','#ffcda993','#fff4cb']);
     c.strokeStyle=litEdge;
     for(const f of [-1,1]){
@@ -273,6 +277,51 @@ export function createLotus(overlay) {
     halo(honey,x,cy-18,47,86,.88);
     c.globalCompositeOperation='source-over';
   }
+  // Draw the contact shadow before the petals. Their curved cut line sits
+  // behind a shallow meniscus, unlike the faster wavelets further out.
+  function waterline(x,u,t){
+    const d=(u-x)/122;
+    return 619+7*Math.exp(-d*d)+.85*sin(u*.051+t*1.17)+.43*sin(u*.092-t*.73);
+  }
+  function edge(x,t,left,right){
+    c.beginPath();c.moveTo(left,waterline(x,left,t));
+    for(let u=left+4;u<=right;u+=4)c.lineTo(u,waterline(x,u,t));
+  }
+  function mirror(t,x,width,opening){
+    const scale=width/1000;
+    water.drawImage(stage,0,399*scale,width,227*scale,0,0,420,92);
+    water.globalCompositeOperation='destination-in';
+    water.fillStyle=grad(water,[0,0],[420,0],['#0000','#0003','#000d','#0009','#0000']);
+    water.fillRect(0,0,420,92);
+    water.globalCompositeOperation='source-over';
+    c.save();
+    edge(x,t,0,1000);c.lineTo(1000,800);c.lineTo(0,800);c.closePath();c.clip();
+    // Each moving wave samples a different height of the flower. Narrow
+    // specular streaks break up the reflected petals near the waterline.
+    for(let j=0;j<48;j++){
+      const v=j/48,dy=92*v**1.4;
+      const w=sin(2*t+dy*.4)+.58*cos(.9*t+dy*1.3);
+      const dx=(2+v*18)*w+1.3*sin(2*j+t);
+      const sy=clamp(.985-.85*v+.055*w+.035*cos(j*2.48+t))*88;
+      c.globalAlpha=(1-v)**1.6*(.26+.07*sin(j*1.94+t*.8));
+      c.drawImage(reflection,0,sy,420,3,dx-8,614+dy,1016,2.3+v*2.4);
+    }
+    halo(shadow,x,626,216,22,.73);
+    halo(shadow,x,626,135,9,.68);
+    c.globalCompositeOperation='lighter';
+    halo(honey,x,634,104,11,.14+.08*opening);
+    for(let i=0;i<32;i++){
+      const u=(i*.61803)%1,dy=2+62*u*u;
+      const cx=x+(45+dy*1.3)*sin(i*2.1+.16*t)+6*cos(t+dy);
+      halo(i%4?honey:moon,cx,626+dy+1.4*sin(1.3*t+i),16+23*u,1.1+u,
+        (.17+.12*sin(t*1.5+i*4))*(1-u));
+    }
+    c.restore();
+    c.save();
+    c.strokeStyle=grad(c,[x-166,0],[x+166,0],['#89adff00','#adc9f65c','#f5d2a794','#f5dfbf72','#96bfff00']);
+    c.lineWidth=.85;edge(x,t,x-166,x+166);c.stroke();
+    c.restore();
+  }
   return function render(t,opening,bloom) {
     const width=Math.min(1720,overlay.width);
     if(width<2)return;
@@ -282,10 +331,13 @@ export function createLotus(overlay) {
     const shine=.52+.15*sin(t*1.2)+.24*opening;
     c.globalCompositeOperation='lighter';
     halo(lilac,x,485,402,252,.14*shine);
-    halo(honey,x,622,318,14,.37*shine);
-    halo(honey,x,663,99,71,.28*shine);
+    halo(honey,x,663,99,71,.18*shine);
     c.globalCompositeOperation='source-over';
-    c.save();c.beginPath();c.rect(0,0,1000,624);c.clip();
+    halo(shadow,x,619,337+opening*120,42,.84);
+    c.save();edge(x,t,0,1000);c.lineTo(1000,0);c.lineTo(0,0);c.closePath();c.clip();
+    c.globalAlpha=1;
+    c.fillStyle=grad(c,[x,563],[x,629],['#ebc79d','#c39183','#684864']);
+    c.beginPath();c.ellipse(x,611,24,38,0,0,tau);c.fill();
     for(let i=0;i<petals.length;i++){
       if(i===14)crown(x,y,t,opening);
       petal(i,t,opening,x,y);
@@ -293,17 +345,8 @@ export function createLotus(overlay) {
     c.restore();
     c.globalCompositeOperation='lighter';
     halo(honey,x,y-126,147,136,.25*shine+.18*bloom);
-    halo(honey,x,y,223,7,.42*shine);
     c.globalCompositeOperation='source-over';
-    // Broken, vertically compressed reflections follow the actual moving tips.
-    water.drawImage(stage,0,375*width/1000,width,245*width/1000,0,0,600,108);
-    for(let i=0;i<30;i++){
-      const u=i/30,dy=64*u**1.7;
-      c.globalAlpha=(1-u)*.28;
-      const dx=7*sin(t*1.5+dy*1.02)+u*12*sin(t*.46+dy);
-      c.drawImage(reflection,0,105-100*u,600,2,
-        dx,624+dy,1000,1.5+u*3);
-    }
+    mirror(t,x,width,opening);
     c.globalAlpha=1;
   };
 }

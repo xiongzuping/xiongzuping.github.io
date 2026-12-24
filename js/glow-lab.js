@@ -1,4 +1,4 @@
-import {createView,W,H} from './glow-view.js?v=7';
+import {createView,W,H} from './glow-view.js?v=8';
 
 const copy={
   en:{
