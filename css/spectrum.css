@@ -186,6 +186,8 @@ h1{font:550 clamp(62px,6.6vw,114px)/1.12 var(--font);letter-spacing:-.052em;word
 .in-press span{display:grid;justify-items:center;gap:.5em;white-space:nowrap}
 .in-press span:before,.in-press span:after{content:"";height:1px;width:1.15em;background:var(--lit)}
 .paper-fig img.cover{max-height:none;object-position:center}
+.paper-fig[data-artwork]{cursor:zoom-in;aspect-ratio:71/95}
+.paper-fig[data-artwork]:is(:hover,:focus-visible){box-shadow:0 6px 20px #15284e30}
 .paper-ph{display:grid;align-content:center;text-align:center;font:14px/1.6 var(--font);color:var(--blue)}
 .paper-body{min-width:0;overflow-wrap:anywhere}
 .paper-title{font:650 clamp(20px,1.58vw,25px)/1.32 var(--font);letter-spacing:-.018em}

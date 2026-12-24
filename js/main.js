@@ -159,6 +159,16 @@
   const lightbox = document.getElementById("lightbox");
   const lbImg = document.getElementById("lbImg");
   const lbCap = document.getElementById("lbCap");
+  let previewTrigger;
+  function openPreview(trigger, src, alt, caption = "") {
+    previewTrigger = trigger;
+    lbImg.src = src;
+    lbImg.alt = alt;
+    lbCap.textContent = caption;
+    lightbox.classList.add("open");
+    lightbox.setAttribute("aria-hidden", "false");
+    document.getElementById("lbClose").focus({preventScroll:true});
+  }
 
   // Choose consecutive rows with similar heights. Including the last row in the
   // cost avoids a single oversized image or an unfinished strip at the bottom.
@@ -210,13 +220,7 @@
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f.click(); }
       });
       f.addEventListener("click", () => {
-        previousPhoto = f;
-        lbImg.src = f.querySelector("img").src;
-        lbImg.alt = f.dataset.cap || "Photograph " + (index + 1);
-        lbCap.textContent = f.dataset.cap || "";
-        lightbox.classList.add("open");
-        lightbox.setAttribute("aria-hidden", "false");
-        document.getElementById("lbClose").focus({preventScroll:true});
+        openPreview(f, f.querySelector("img").src, f.dataset.cap || "Photograph " + (index + 1), f.dataset.cap);
       });
     });
     // Keep the original figure and image nodes when the viewport changes.
@@ -249,15 +253,21 @@
       pendingFit = requestAnimationFrame(() => { pendingFit = 0; fitRows(pendingWidth); });
     }).observe(gBox);
   }
-  let previousPhoto;
   if (gBox) renderGallery();
   function closeLB() {
     if (!lightbox.classList.contains("open")) return;
     lightbox.classList.remove("open");
-    previousPhoto?.focus({preventScroll:true});
+    previewTrigger?.focus({preventScroll:true});
     lightbox.setAttribute("aria-hidden", "true");
   }
   if (lightbox) {
+    document.querySelectorAll("a[data-artwork]").forEach(link => {
+      link.addEventListener("click", e => {
+        if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        openPreview(link, link.href, link.querySelector("img").alt);
+      });
+    });
     lightbox.addEventListener("click", closeLB);
     lightbox.addEventListener("keydown", e => { if (e.key === "Tab") e.preventDefault(); });
     addEventListener("keydown", e => { if (e.key === "Escape") closeLB(); });
