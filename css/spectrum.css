@@ -186,6 +186,11 @@ h1{font:550 clamp(62px,6.6vw,114px)/1.12 var(--font);letter-spacing:-.052em;word
 .in-press span{display:grid;justify-items:center;gap:.5em;white-space:nowrap}
 .in-press span:before,.in-press span:after{content:"";height:1px;width:1.15em;background:var(--lit)}
 .paper-fig img.cover{max-height:none;object-position:center}
+.issue-links{display:grid;gap:7px;justify-self:center;width:min(100%,138px);text-align:center}
+.issue-links .paper-fig{width:100%;aspect-ratio:1}
+.issue-source{font-size:12px;line-height:1.4;color:var(--blue)}
+.issue-source:hover,.issue-source:focus-visible{text-decoration:underline}
+.issue-name{font:600 18px/1.2 var(--serif);letter-spacing:-.03em}
 .paper-fig[data-artwork]{cursor:zoom-in;aspect-ratio:71/95}
 .paper-fig[data-artwork]:is(:hover,:focus-visible){box-shadow:0 6px 20px #15284e30}
 .paper-ph{display:grid;align-content:center;text-align:center;font:14px/1.6 var(--font);color:var(--blue)}
@@ -329,6 +334,10 @@ footer a:hover{text-decoration:underline}
  .paper{display:block;padding:26px 0}
  .paper-fig{float:right;width:96px;margin:4px 0 12px 13px}
  .paper-fig:has(> img.cover),.paper-fig.in-press{width:min(26vw,96px)}
+ .issue-links{float:right;width:min(26vw,96px);margin:4px 0 12px 13px}
+ .issue-links .paper-fig{margin:0}
+ .issue-name{font-size:14px}
+ .issue-source{font-size:11px}
  .paper-fig.in-press{font-size:clamp(18px,5.4vw,22px)}
  .paper-authors,.paper-meta{clear:both}
  .paper-title{font-size:19px;line-height:1.38}
