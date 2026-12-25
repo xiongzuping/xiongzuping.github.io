@@ -52,14 +52,14 @@ const cross=Array.from({length:segments+1},(_,j)=>{
 // Rasterize just the bounding box of the two small fish. Keeping a depth
 // buffer here lets the near flank occlude the tail on a foreshortened turn,
 // without requiring a second WebGL context on mobile.
-export function koiSurface(){
-  const maps=[skin(false),skin(true)],side=384;
+export function koiSurface(gold,side){
+  const map=skin(gold);
   const tile=document.createElement('canvas');
   tile.width=tile.height=side;
-  const pen=tile.getContext('2d'),image=pen.createImageData(side,side);
+  const pen=tile.getContext('2d',{willReadFrequently:true}),image=pen.createImageData(side,side);
   const rgba=image.data,depth=new Float32Array(side*side);
   const verts=sections.map(()=>cross.map(()=>({})));
-  function tri(p,q,r,map){
+  function tri(p,q,r){
     const x0=p.x,y0=p.y,ax=q.x-x0,ay=q.y-y0,bx=r.x-x0,by=r.y-y0;
     const det=ax*by-bx*ay;
     if(Math.abs(det)<.005)return;
@@ -85,7 +85,7 @@ export function koiSurface(){
       }
     }
   }
-  return function render(c,rig,id,t,scale){
+  return function render(c,rig,t,scale){
     let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
     for(let i=0;i<sections.length;i++){
       const [s,w,h]=sections[i],ring=rig(s);
@@ -108,16 +108,19 @@ export function koiSurface(){
         p.u=(atlasW-1)*s/108;p.v=v;
       }
     }
-    const px=min(2.35,(side-4)/max(x1-x0,y1-y0));
+    // Keep the sampling grid stable as the body turns. A transparent border
+    // stops the image filter from sampling a previous, wider silhouette.
+    const px=min(2.35,(side-6)/max(x1-x0,y1-y0));
+    x0=(floor(x0*px)-2)/px;y0=(floor(y0*px)-2)/px;
     const W=ceil((x1-x0)*px)+3,H=ceil((y1-y0)*px)+3;
-    depth.fill(-Infinity,0,H*side);rgba.fill(0,0,H*side*4);
+    depth.fill(-Infinity);rgba.fill(0);
     for(let i=0;i<verts.length;i++)for(let j=0;j<=segments;j++){
-      const p=verts[i][j];p.x=(p.x-x0)*px+1;p.y=(p.y-y0)*px+1;
+      const p=verts[i][j];p.x=(p.x-x0)*px;p.y=(p.y-y0)*px;
       if(!i||!j)continue;
       const a=verts[i-1][j-1],b=verts[i-1][j],d=verts[i][j-1];
-      tri(a,b,p,maps[id]);tri(a,p,d,maps[id]);
+      tri(a,b,p);tri(a,p,d);
     }
-    pen.putImageData(image,0,0,0,0,W,H);
-    c.drawImage(tile,0,0,W,H,x0-1/px,y0-1/px,W/px,H/px);
+    pen.putImageData(image,0,0);
+    c.drawImage(tile,0,0,W,H,x0,y0,W/px,H/px);
   };
 }

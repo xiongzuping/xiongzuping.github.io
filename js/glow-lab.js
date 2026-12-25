@@ -1,4 +1,4 @@
-import {createView,W,H} from './glow-view.js?v=9';
+import {createView,W,H} from './glow-view.js?v=10';
 
 const copy={
   en:{
@@ -145,7 +145,7 @@ function init(model) {
   }
   function tick(now) {
     frame=0;
-    if(!last || now-last>=30) {
+    if(!last || now-last>=view.frameInterval) {
       const dt=last?Math.min(.065,(now-last)/1000):0;
       last=now;s.time+=dt;
       s.tilt+=(targetTilt-s.tilt)*(1-Math.exp(-dt*3.5));

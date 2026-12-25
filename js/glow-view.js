@@ -1,4 +1,4 @@
-import {createKoi} from './moon-koi.js?v=3';
+import {createKoi,compact} from './moon-koi.js?v=4';
 import {createLotus,bloomClock} from './moon-lotus.js?v=2';
 
 // The lotus is the setting for the illustration. Only the hexapeptide uses
@@ -77,8 +77,9 @@ export function createView(canvas,model,still=false) {
   const heart={x:562,y:480};
   const pond={x:560,y:623};
   const drops=[],flares=[],seeds=[];
-  let beam;
+  let beam,lastFlower=-Infinity;
   function resize() {
+    lastFlower=-Infinity;
     const scale=Math.min(2.5,Math.max(1.45,window.devicePixelRatio||1));
     const w=Math.min(2100,Math.round(canvas.clientWidth*scale));
     if(!w || (beam && canvas.width===w)) return;
@@ -311,7 +312,12 @@ export function createView(canvas,model,still=false) {
     lift=v*v*(3-2*v);
     reveal=u*u*(3-2*u);
     zoom=.29+.71*reveal;
-    renderLotus(t,opening,bloom);
+    // Keep the slow petals on their own cadence so rapid fin and jump
+    // motion can use intermediate display frames on small screens.
+    if(!compact.matches || s.paused || t-lastFlower>=.032){
+      renderLotus(t,opening,bloom);
+      lastFlower=t;
+    }
     project(t,s.tilt);
     ctx.clearRect(0,0,W,H);
     ctx.globalCompositeOperation='lighter';
@@ -353,5 +359,6 @@ export function createView(canvas,model,still=false) {
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   }
   return {resize,draw,sites,charge,touch,shower,clear,fishAt:koi.at,leap:koi.start,leaping:koi.busy,
+    get frameInterval(){return compact.matches?15:30;},
     invite:flower.invite,traceable:()=>reveal>.84};
 }

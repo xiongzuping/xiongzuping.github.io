@@ -1,4 +1,4 @@
-import {koiSurface} from './koi-skin.js?v=1';
+import {koiSurface} from './koi-skin.js?v=2';
 
 const {sin,cos,PI,hypot,atan2,min,max}=Math;
 const mix=(a,b,f)=>a+(b-a)*f;
@@ -8,7 +8,8 @@ const ease=(a,b,t)=>{
 };
 const water=655,launch=.43,flight=2.07,land=launch+flight,end=3.84;
 const size=id=>id ? .88 : 1.01;
-const compact=matchMedia('(max-width:820px), (max-height:540px)');
+export const compact=matchMedia('(max-width:820px), (max-height:540px)');
+const phoneView=.42;
 
 // Integrate fixed-length backbone segments, then project them onto the pond.
 // A rigid head and a travelling lateral wave leave most flex in the tail.
@@ -48,18 +49,21 @@ function spine(x,y,anchor,scale,view,angles){
 
 function route(lane,t,epoch,id){
   const time=t-epoch,dir=lane?-1:1;
-  const a=(lane?-.39:.36)+time*(id ? .4 : .49)+.17*sin(1.14*time+id)-.12*id;
-  // Leave a wider channel between the two turns on phone screens.
   const small=compact.matches;
-  const rx=small?(lane?90:101):(lane?105:119),rz=81;
+  const start=lane?(small ? .11 : -.39):.36;
+  const a=start+time*(id ? .4 : .49)*(small ? .85 : 1)
+    +(small ? .10 : .17)*sin(1.14*time+id)-.12*id;
+  // Project the orbit and backbone at the same angle on the small pond.
+  const rx=small?(lane?90:101):(lane?105:119),rz=small?70:81;
   const center=small?(lane?776:286):(lane?769:320);
   const x=center+dir*rx*sin(a);
-  const y=water+1+(small?10:14)*cos(a)+2.4*sin(t*.83+lane);
+  const y=water+1+(small?rz*sin(phoneView):14)*cos(a)+2.4*sin(t*.83+lane);
   const depth=.5-.5*cos(a);
   // Continuous yaw even when the tangent crosses the negative x axis.
   return {x,y,depth,a,heading:q=>(lane?PI:0)-dir*(q+atan2((rz-rx)*sin(q)*cos(q),rx*cos(q)**2+rz*sin(q)**2))};
 }
 function swim(lane,t,epoch,id,crossing=null){
+  const small=compact.matches;
   let {x,y,depth,a,heading}=route(lane,t,epoch,id);
   let through=0,target=0;
   // Turn the companion toward the far shore first, then let it glide through
@@ -67,8 +71,14 @@ function swim(lane,t,epoch,id,crossing=null){
   if(crossing){
     const s=(t-crossing.t)/end,dest=route(1-lane,t,crossing.t+end,id);
     // Start crossing at takeoff and clear the landing side before splashdown.
-    const u=compact.matches?ease(launch/end,.81,s):ease(.08,.95,s);
-    x=mix(x,dest.x,u);y=mix(y,dest.y,u)+(compact.matches?10:16)*sin(PI*u);
+    const u=small?ease(launch/end,.81,s):ease(.08,.95,s);
+    x=mix(x,dest.x,u);y=mix(y,dest.y,u)+(small?10:16)*sin(PI*u);
+    if(small){
+      // Round the far side of the turn with space for the trailing fin.
+      const turn=sin(PI*ease(.65,1,s));
+      x+=(lane?-1:1)*24*turn;
+      y-=20*turn;
+    }
     depth=mix(depth,dest.depth,u)+.55*sin(PI*u);
     through=ease(0,.27,s)-ease(.74,1,s);
     const second=s>.5;
@@ -80,12 +90,15 @@ function swim(lane,t,epoch,id,crossing=null){
   const scale=size(id)*(1-.11*depth);
   const beat=t*(id?4.8:4.28)+.5*sin(t*1.2)+id*1.86;
   const drive=.71+.29*sin(t*1.16+id);
-  const body=spine(x,y,12,scale,compact.matches ? .49 : .39,s=>{
-    const f=s/150,q=a-(s-36)*scale/119;
+  const body=spine(x,y,12,scale,small?phoneView:.39,s=>{
+    // The caudal fin follows the last vertebrae through the turn.
+    const lag=small?(s-36-.63*max(0,s-96))/99:(s-36)/119;
+    const f=s/150,q=a-lag*scale;
     const yaw=mix(heading(q),target,through);
-    const bend=(.025+.63*f*f*drive)*sin(beat-6.3*f);
-    const pitch=.033*sin(t*1.1-f*2)-.16*sin(q)*(1-through);
-    return [yaw+bend,pitch,.14*sin(q)*cos(yaw)+.07*sin(beat-4*f)];
+    const bend=(.025+(small ? .44 : .63)*f*f*drive)*sin(beat-6.3*f);
+    const pitch=small ? .025*sin(t*1.1-f*2) : .033*sin(t*1.1-f*2)-.16*sin(q)*(1-through);
+    const bank=.14*sin(q)*cos(yaw)*(1-through)+.07*sin(beat-4*f);
+    return [yaw+bend,pitch,bank];
   });
   return {...body,depth,beat};
 }
@@ -104,10 +117,36 @@ function leap(x,to,u,id,t){
 }
 
 export function createKoi(c,glow,glint,ripple) {
-  const surface=koiSurface();
+  // Finish one opaque fish before applying immersion or a dive fade. Each
+  // koi owns both its skin pixels and its fin layer, including during a leap.
+  const resolution=compact.matches?1.5:2,span=208;
+  const layers=[false,true].map(gold=>{
+    const layer=document.createElement('canvas');
+    layer.width=layer.height=span*resolution;
+    return {layer,pen:layer.getContext('2d'),surface:koiSurface(gold,compact.matches?256:384)};
+  });
   let epoch=0,swapped=0,jump=null;
   const lanes=[null,null];
   function fish(body,id,t,alpha,air,open){
+    const {layer,pen,surface}=layers[id],mid=body.rig(70);
+    const x=Math.floor(mid.x)-span/2,y=Math.floor(mid.y)-span/2;
+    pen.setTransform(1,0,0,1,0,0);
+    pen.clearRect(0,0,layer.width,layer.height);
+    pen.setTransform(resolution,0,0,resolution,-x*resolution,-y*resolution);
+    paint(pen,surface,body,id,t,air,open);
+    if(!air){
+      pen.save();
+      pen.globalCompositeOperation='source-atop';
+      pen.globalAlpha=.065+.16*body.depth;
+      pen.fillStyle='#143d64';pen.fillRect(x,y,span,span);
+      pen.restore();
+    }
+    c.save();
+    c.globalCompositeOperation='source-over';c.globalAlpha=alpha;
+    c.drawImage(layer,x,y,span,span);
+    c.restore();
+  }
+  function paint(c,surface,body,id,t,air,open){
     const {at,rig,scale,beat}=body;
     const stroke=(pts,color,width)=>{
       c.beginPath();c.moveTo(...pts[0]);
@@ -167,7 +206,7 @@ export function createKoi(c,glow,glint,ripple) {
         16.2-11*u*u+v*(3+8*(1-u)**2+3*cos(2*PI*u)));
       fin(point(0,0),point(.09,1),point,21,.73);
     }
-    c.save();c.globalCompositeOperation='source-over';c.globalAlpha=alpha;
+    c.save();
     c.lineJoin=c.lineCap='round';
     const near=Math.sign(rig(26).lateral.z)||1;
     tail();
@@ -176,7 +215,7 @@ export function createKoi(c,glow,glint,ripple) {
     if(!high)dorsal();
     const showNear=Math.abs(rig(26).lateral.z)>.28;
     if(!showNear){paired(near,true);paired(near,false);}
-    surface(c,rig,id,t,scale);
+    surface(c,rig,t,scale);
     if(high)dorsal();
     if(showNear){paired(near,true);paired(near,false);}
     for(const side of [-1,1]){
@@ -215,6 +254,12 @@ export function createKoi(c,glow,glint,ripple) {
   }
   function swimmer(body,id,t,fade=1){
     if(fade<=0)return;
+    if(compact.matches){
+      // At phone scale the offset shadow and bright wake read as a second
+      // contour. Keep one silhouette and let depth change its colour.
+      fish(body,id,t,fade,0,0);
+      return;
+    }
     const {rig,at,depth}=body,center=rig(45);
     // Leave a soft displaced shadow under the swimmer and broken glints on
     // the surface above its back, so it reads as immersed even while gliding.
@@ -231,8 +276,6 @@ export function createKoi(c,glow,glint,ripple) {
     // Surface light crosses both the flank and the translucent fins.
     c.save();
     c.globalCompositeOperation='source-atop';
-    c.globalAlpha=fade*(.1+.15*depth);
-    c.fillStyle='#143d64';c.fillRect(center.x-129,center.y-69,258,138);
     for(let k=0;k<8;k++){
       const y=center.y+(k-4)*7.3+3.8*sin(k*2.1-t);
       const x=center.x+38*cos(k*4.1+t*.51);
@@ -298,7 +341,7 @@ export function createKoi(c,glow,glint,ripple) {
     if(a<launch)swimmer(swim(lane,t,epoch,id),id,t,1-ease(0,launch,a));
     const flying=leap(x,to,max(0,u),id,t);
     const mouth=flying.rig(0);
-    if(a>=launch && a<land+.45){
+    if(a>=launch && a<=land+.22){
       c.save();
       c.beginPath();c.rect(0,0,1000,water+2);c.clip();
       fish(flying,id,t,1,1,ease(.22,.33,u)-ease(.47,.57,u));
