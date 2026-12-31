@@ -1,4 +1,4 @@
-import {koiSurface} from './koi-skin.js?v=2';
+import {koiSurface} from './koi-skin.js?v=4';
 
 const {sin,cos,PI,hypot,atan2,min,max}=Math;
 const mix=(a,b,f)=>a+(b-a)*f;
@@ -41,8 +41,12 @@ function spine(x,y,anchor,scale,view,angles){
     return {...tween(l,r),lateral:tween(l.lateral,r.lateral),dorsal:tween(l.dorsal,r.dorsal),forward:tween(l.forward,r.forward)};
   };
   function at(s,l=0,d=0){
-    const p=rig(s),L=p.lateral,D=p.dorsal;
-    return [p.x+scale*(l*L.x+d*D.x),p.y+scale*(l*L.y+d*D.y)];
+    // A fin ray only needs the projected x/y position, not a full 3D frame.
+    const j=min(51,Math.floor(s/3)),f=s/3-j,a=nodes[j],b=nodes[j+1];
+    return [
+      mix(a.x,b.x,f)+scale*(l*mix(a.lateral.x,b.lateral.x,f)+d*mix(a.dorsal.x,b.dorsal.x,f)),
+      mix(a.y,b.y,f)+scale*(l*mix(a.lateral.y,b.lateral.y,f)+d*mix(a.dorsal.y,b.dorsal.y,f))
+    ];
   }
   return {rig,at,scale,nodes};
 }

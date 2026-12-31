@@ -1,3 +1,4 @@
+import {petalSurface} from './lotus-surface.js?v=1';
 // A projected lotus on the 1000 × 800 pond. Only the night sky and the water
 // come from the still backdrop. The corolla, filaments and dew are drawn live.
 const {sin,cos,PI,hypot,atan2}=Math, tau=2*PI;
@@ -78,6 +79,20 @@ const stages=Array.from({length:25},(_,j)=>{
   return {u,v,a:3*v*v*u,b:3*v*u*u,d:u*u*u,
     bell:Math.pow(Math.max(0,sin(PI*u)),.89)*(1.14-.21*u),curl:sin(PI*u)};
 });
+// Only the rib positions change with the breeze. Cache the offset of each
+// vein from the midrib so both renderers follow the same paths.
+const pattern=petals.map((_,i)=>{
+  const phase=i*2.394,veins=[];
+  function vein(f,wave,start,end,width,alpha){
+    const weights=Float64Array.from(stages,({curl},k)=>f+wave*curl*sin(k*.36+f*13+phase));
+    veins.push({weights,start,end,width,alpha});
+  }
+  for(const f of [-1,1])vein(f*.953,.021,3,24,.6,.44);
+  for(let j=0;j<19;j++)vein((j-9+.38*sin(j*4+i))/9.8,.046,0,24,
+    .52+.92*sin(7*j+i)**4,.23+.57*cos(2.3*j+phase)**4);
+  for(let j=0;j<37;j++)vein((j-18)/19,.064,1+j%6,20+j%5,.45,.19);
+  return {veins,sign:petals[i][0]>560?1:-1};
+});
 export function createLotus(overlay) {
   const plate=overlay.previousElementSibling;
   const stage=document.createElement('canvas'),c=stage.getContext('2d');
@@ -88,7 +103,10 @@ export function createLotus(overlay) {
   const reflection=document.createElement('canvas');
   reflection.width=420;reflection.height=92;
   const water=reflection.getContext('2d');
-  let loaded=false;
+  let loaded=false,surface;
+  try {surface=petalSurface(shades,pattern);}
+  catch(error){console.warn('Using canvas petals',error);}
+  stage.dataset.renderer=surface?'webgl2':'canvas';
   function halo(pic,x,y,w,h,opacity){
     c.globalAlpha=clamp(opacity);c.drawImage(pic,x-w,y-h,w*2,h*2);
   }
@@ -183,67 +201,67 @@ export function createLotus(overlay) {
         p.cy=mix(p.cy,-bell*9,q);
       }
     }
-    // Sweep a vein through one cross section at a time, including a small
-    // lengthwise variation so the fine veins never form a uniform lattice.
-    function strand(f,back=false,wiggle=0,start=0,end=24){
-      for(let j=start;j<=end;j++){
-        const k=back?24-j:j,p=ribs[k];
-        const w=f+wiggle*stages[k].curl*sin(k*.36+f*13+phase);
-        const x=p.x+p.wx*w+p.cx*w*w,y=p.y+p.wy*w+p.cy*w*w;
-        if(j===start&&!back)c.moveTo(x,y);else c.lineTo(x,y);
+    const front=z>80,sway=sin(.94*t+phase);
+    if(surface){
+      surface.petal(i,ribs,x0,y0,tip,ring,front,L,pulse,flutter,sway,sin(t*.79+i),baseX,baseY);
+    }else{
+      function strand(f,back=false,vein=null){
+        const start=vein?vein.start:0,end=vein?vein.end:24;
+        for(let j=start;j<=end;j++){
+          const k=back?24-j:j,p=ribs[k],w=vein?vein.weights[k]:f;
+          const x=p.x+p.wx*w+p.cx*w*w,y=p.y+p.wy*w+p.cy*w*w;
+          if(j===start&&!back)c.moveTo(x,y);else c.lineTo(x,y);
+        }
       }
+      c.save();
+      c.beginPath();strand(-1);strand(1,true);c.closePath();
+      const base=[x0,y0];
+      c.fillStyle=grad(c,base,tip,shades[ring]);
+      c.globalAlpha=front?.91:.83;c.fill();
+      c.strokeStyle='#ffe1c5';c.lineWidth=1.05;c.globalAlpha=.81;c.stroke();
+      c.clip();
+      const mid=ribs[14],sheen=ribs[18];
+      halo(moon,mid.x+mid.wx*sway,mid.y+mid.wy*sway,46,33,.2*(1+sway));
+      c.globalCompositeOperation='lighter';
+      halo(lilac,mid.x,mid.y,L*.43,L*.42,.14+.08*pulse);
+      halo(moon,sheen.x+.44*sheen.wx,sheen.y+.44*sheen.wy,L*.33,L*.29,.21+.11*sin(t*.79+i));
+      halo(honey,tip[0],tip[1],56,61,.29+.09*flutter);
+      halo(honey,baseX,baseY-95,205,183,front?.13:.34);
+      c.globalCompositeOperation='source-over';
+      c.fillStyle=grad(c,[0,565],[0,631],['#2e335500','#39406418','#211e41be']);
+      c.globalAlpha=1;c.fillRect(0,565,1000,75);
+      const litEdge=grad(c,base,tip,['#ffe0a9','#ffecddab','#d1daff6b','#ffcda993','#fff4cb']);
+      c.strokeStyle=litEdge;
+      const {veins}=pattern[i];
+      for(let j=0;j<21;j++){
+        const v=veins[j];
+        if(j<2){
+          c.beginPath();strand(j?1:-1);
+          c.globalAlpha=.11;c.lineWidth=8;c.stroke();
+          c.globalAlpha=.72;c.lineWidth=1.5;c.stroke();
+        }
+        c.beginPath();strand(0,false,v);
+        c.lineWidth=v.width;c.globalAlpha=v.alpha;c.stroke();
+      }
+      c.beginPath();
+      for(let j=21;j<veins.length;j++)strand(0,false,veins[j]);
+      c.globalAlpha=.19;c.lineWidth=.45;c.stroke();
+      c.beginPath();
+      for(let j=0;j<20;j++){
+        const f=sin(j*1.26+i),k=4+(j*7+i)%16,p=ribs[k],n=ribs[k+3];
+        const g=f*.81+.14*sign;
+        c.moveTo(p.x+p.wx*f+p.cx*f*f,p.y+p.wy*f+p.cy*f*f);
+        c.quadraticCurveTo(p.x+p.wx*g+p.cx*g*g,p.y+p.wy*g+p.cy*g*g,
+          n.x+n.wx*g+n.cx*g*g,n.y+n.wy*g+n.cy*g*g);
+      }
+      c.globalAlpha=.18;c.lineWidth=.52;c.stroke();
+      c.restore();
     }
-    c.save();
-    c.beginPath();strand(-1);strand(1,true);c.closePath();
-    const base=[x0,y0],front=z>80;
-    c.fillStyle=grad(c,base,tip,shades[ring]);
-    c.globalAlpha=front?.91:.83;c.fill();
-    c.strokeStyle='#ffe1c5';c.lineWidth=1.05;c.globalAlpha=.81;c.stroke();
-    c.clip();
-    const mid=ribs[14],sheen=ribs[18];
-    const sway=sin(.94*t+phase);
-    halo(moon,mid.x+mid.wx*sway,mid.y+mid.wy*sway,46,33,.2*(1+sway));
-    c.globalCompositeOperation='lighter';
-    halo(lilac,mid.x,mid.y,L*.43,L*.42,.14+.08*pulse);
-    halo(moon,sheen.x+.44*sheen.wx,sheen.y+.44*sheen.wy,L*.33,L*.29,.21+.11*sin(t*.79+i));
-    halo(honey,tip[0],tip[1],56,61,.29+.09*flutter);
-    halo(honey,baseX,baseY-95,205,183,front?.13:.34);
-    c.globalCompositeOperation='source-over';
-    c.fillStyle=grad(c,[0,565],[0,631],['#2e335500','#39406418','#211e41be']);
-    c.globalAlpha=1;c.fillRect(0,565,1000,75);
-    const litEdge=grad(c,base,tip,['#ffe0a9','#ffecddab','#d1daff6b','#ffcda993','#fff4cb']);
-    c.strokeStyle=litEdge;
-    for(const f of [-1,1]){
-      c.beginPath();strand(f);
-      c.globalAlpha=.11;c.lineWidth=8;c.stroke();
-      c.globalAlpha=.72;c.lineWidth=1.5;c.stroke();
-      c.beginPath();strand(f*.953,false,.021,3,24);
-      c.globalAlpha=.44;c.lineWidth=.6;c.stroke();
-    }
-    for(let j=0;j<19;j++){
-      const f=(j-9+.38*sin(j*4+i))/9.8;
-      c.beginPath();strand(f,false,.046);
-      c.lineWidth=.52+.92*sin(7*j+i)**4;
-      c.globalAlpha=.23+.57*cos(2.3*j+phase)**4;
-      c.stroke();
-    }
-    c.beginPath();
-    for(let j=0;j<37;j++)strand((j-18)/19,false,.064,1+j%6,20+j%5);
-    c.globalAlpha=.19;c.lineWidth=.45;c.stroke();
-    c.beginPath();
-    for(let j=0;j<20;j++){
-      const f=sin(j*1.26+i),k=4+(j*7+i)%16,p=ribs[k],n=ribs[k+3];
-      const g=f*.81+.14*sign;
-      c.moveTo(p.x+p.wx*f+p.cx*f*f,p.y+p.wy*f+p.cy*f*f);
-      c.quadraticCurveTo(p.x+p.wx*g+p.cx*g*g,p.y+p.wy*g+p.cy*g*g,
-        n.x+n.wx*g+n.cx*g*g,n.y+n.wy*g+n.cy*g*g);
-    }
-    c.globalAlpha=.18;c.lineWidth=.52;c.stroke();
-    c.restore();
     for(let j=1;j<6;j++){
       const k=9+((j*7+i*3)%15),p=ribs[k],f=(j%2?1:-1);
       const x=p.x+p.wx*f+p.cx,y=p.y+p.wy*f+p.cy;
       const glint=(.5+.5*sin(t*1.62+phase+j*1.85))**5;
+      if(surface){surface.point(x,y,11,glint);continue;}
       if(glint>.16)halo(honey,x,y,11,11,glint*.86);
       c.fillStyle='#ffedcc';c.globalAlpha=.46+glint*.54;
       c.beginPath();c.arc(x,y,.66+glint*.76,0,tau);c.fill();
@@ -251,9 +269,19 @@ export function createLotus(overlay) {
     if([0,2,3,7,8,14,15,20,21].includes(i)){
       const p=ribs[i===14?17:19],f=i===14?.24:i>=20?-sign:-1;
       const radius=i===14?12:i===20?7:3.4+1.3*sin(i);
-      drop(p.x+p.wx*f+p.cx*f*f,p.y+p.wy*f+p.cy*f*f-radius*.33,radius,.5+.5*pulse);
+      const drawDrop=surface?surface.point:drop;
+      drawDrop(p.x+p.wx*f+p.cx*f*f,p.y+p.wy*f+p.cy*f*f-radius*.33,radius,.5+.5*pulse);
     }
   }
+  // All anthers share the same gradient. Rotate a high-resolution stamp
+  // with each individual moving filament instead of rebuilding the fill.
+  const anther=document.createElement('canvas');
+  anther.width=36;anther.height=48;
+  const pen=anther.getContext('2d');
+  pen.setTransform(3,0,0,3,18,24);
+  pen.fillStyle=grad(pen,[-5,-4],[5,4],['#fff9dc','#ffd592','#b5673e','#ffd88a']);
+  pen.beginPath();pen.ellipse(0,0,4.6,6.7,0,0,tau);pen.fill();
+  pen.strokeStyle='#ffebbf';pen.lineWidth=.92;pen.stroke();
   function crown(x,y,t,opening){
     const q=ease(.21,.91,opening);
     const cy=y-97-23*q;
@@ -268,9 +296,7 @@ export function createLotus(overlay) {
       c.quadraticCurveTo(x+side*19,cy-9,fx,fy);c.lineWidth=3.5;
       c.strokeStyle=g;c.stroke();c.lineWidth=1.1;c.strokeStyle='#fff9e4';c.stroke();
       c.save();c.translate(fx,fy);c.rotate(side*.83+.22*wave);
-      c.fillStyle=grad(c,[-5,-4],[5,4],['#fff9dc','#ffd592','#b5673e','#ffd88a']);
-      c.beginPath();c.ellipse(0,0,4.6,6.7,0,0,tau);c.fill();
-      c.strokeStyle='#ffebbf';c.lineWidth=.92;c.stroke();c.restore();
+      c.drawImage(anther,-6,-8,12,16);c.restore();
     }
     c.globalCompositeOperation='lighter';
     halo(honey,x,cy,125,113,.72+.18*sin(1.27*t));
@@ -338,10 +364,12 @@ export function createLotus(overlay) {
     c.globalAlpha=1;
     c.fillStyle=grad(c,[x,563],[x,629],['#ebc79d','#c39183','#684864']);
     c.beginPath();c.ellipse(x,611,24,38,0,0,tau);c.fill();
+    if(surface?.lost){surface=null;stage.dataset.renderer="canvas";}
     for(let i=0;i<petals.length;i++){
-      if(i===14)crown(x,y,t,opening);
+      if(!surface&&i===14)crown(x,y,t,opening);
       petal(i,t,opening,x,y);
     }
+    if(surface)surface.draw(c,width,()=>crown(x,y,t,opening));
     c.restore();
     c.globalCompositeOperation='lighter';
     halo(honey,x,y-126,147,136,.25*shine+.18*bloom);

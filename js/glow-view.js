@@ -1,5 +1,5 @@
-import {createKoi,compact} from './moon-koi.js?v=4';
-import {createLotus,bloomClock} from './moon-lotus.js?v=2';
+import {createKoi} from './moon-koi.js?v=6';
+import {createLotus,bloomClock} from './moon-lotus.js?v=3';
 
 // The lotus is the setting for the illustration. Only the hexapeptide uses
 // molecular coordinates. All light, water and timing are artistic effects.
@@ -78,17 +78,18 @@ export function createView(canvas,model,still=false) {
   const pond={x:560,y:623};
   const drops=[],flares=[],seeds=[];
   let beam,lastFlower=-Infinity;
-  function resize() {
-    lastFlower=-Infinity;
+  function resize(force=false) {
     const scale=Math.min(2.5,Math.max(1.45,window.devicePixelRatio||1));
     const w=Math.min(2100,Math.round(canvas.clientWidth*scale));
-    if(!w || (beam && canvas.width===w)) return;
+    if(!w || (!force && beam && canvas.width===w)) return false;
+    lastFlower=-Infinity;
     canvas.width=w;canvas.height=Math.round(w*H/W);
     ctx.setTransform(w/W,0,0,canvas.height/H,0,0);
     ctx.lineCap=ctx.lineJoin='round';
     beam=ctx.createLinearGradient(0,-1,0,1);
     const colors=['#e8f7ff','#d2e9fa','#90b6da','#4a719b','#698eb7','#c7d4ef'];
     colors.forEach((c,i)=>beam.addColorStop(i/(colors.length-1),c));
+    return true;
   }
   function shine(pic,x,y,r,alpha,ry=r) {
     if(alpha<=.003 || r<.01)return;
@@ -312,9 +313,8 @@ export function createView(canvas,model,still=false) {
     lift=v*v*(3-2*v);
     reveal=u*u*(3-2*u);
     zoom=.29+.71*reveal;
-    // Keep the slow petals on their own cadence so rapid fin and jump
-    // motion can use intermediate display frames on small screens.
-    if(!compact.matches || s.paused || t-lastFlower>=.032){
+    // Multiple pointer events at one animation time need only one flower pass.
+    if(t!==lastFlower || s.paused){
       renderLotus(t,opening,bloom);
       lastFlower=t;
     }
@@ -359,6 +359,5 @@ export function createView(canvas,model,still=false) {
     ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   }
   return {resize,draw,sites,charge,touch,shower,clear,fishAt:koi.at,leap:koi.start,leaping:koi.busy,
-    get frameInterval(){return compact.matches?15:30;},
     invite:flower.invite,traceable:()=>reveal>.84};
 }

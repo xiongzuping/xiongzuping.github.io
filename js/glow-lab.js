@@ -1,4 +1,4 @@
-import {createView,W,H} from './glow-view.js?v=10';
+import {createView,W,H} from './glow-view.js?v=12';
 
 const copy={
   en:{
@@ -143,20 +143,26 @@ function init(model) {
     light(s.focus);
     view.draw(s);
   }
+  // Carry late frames forward instead of adding a fresh delay each time
+  // the browser misses a display refresh. Never replay missed frames.
+  const interval=1000/60;
+  let next=0;
   function tick(now) {
     frame=0;
-    if(!last || now-last>=view.frameInterval) {
+    if(!last || now>=next-1) {
+      next=(!last || now>=next+interval ? now : next)+interval;
       const dt=last?Math.min(.065,(now-last)/1000):0;
       last=now;s.time+=dt;
       s.tilt+=(targetTilt-s.tilt)*(1-Math.exp(-dt*3.5));
       if(s.time-s.finish>4.4){
         reset();
-        if(oneLeap){oneLeap=false;pauseMotion(true);}
+        if(oneLeap){pauseMotion(true);return;}
       }
       const ready=view.traceable();
       view.draw(s);
       if(ready!==view.traceable()){
-        if(ready)hint();
+        // A triggered bloom must not clear the splash halfway through a leap.
+        if(ready || view.leaping())hint();
         else reset();
       }
     }
@@ -166,9 +172,10 @@ function init(model) {
     const run=(visible||viewer.open) && !document.hidden && !notes.open && !s.paused;
     if(run && !frame)frame=requestAnimationFrame(tick);
     if(!run) {cancelAnimationFrame(frame);last=frame=0;}
-    canvas.dataset.playback=run?'playing':s.paused?'paused':'idle';
+    const playback=run?'playing':s.paused?'paused':'idle';
+    if(canvas.dataset.playback!==playback)canvas.dataset.playback=playback;
   }
-  function resize(){view.resize();view.draw(s);}
+  function resize(force=false){if(view.resize(force))view.draw(s);}
   function clearPointer(keepLabel=false) {
     s.inside=false;previous=-1;pointer=null;targetTilt=0;
     if(!keepLabel && s.focus>=0){
@@ -272,9 +279,9 @@ function init(model) {
   lab.querySelector('.pond-tools').hidden=false;
   lab.querySelector('.pond-legend').hidden=false;
   const backdrop=lab.querySelector('.filaments img');
-  if(!backdrop.complete)backdrop.addEventListener('load',resize,{once:true});
+  if(!backdrop.complete)backdrop.addEventListener('load',()=>resize(true),{once:true});
   resize();hint();
-  new ResizeObserver(resize).observe(canvas);
+  new ResizeObserver(()=>resize()).observe(canvas);
   new IntersectionObserver(([e])=>{
     visible=e.isIntersecting;
     if(!visible && !viewer.open)clearPointer();

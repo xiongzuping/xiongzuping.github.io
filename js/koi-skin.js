@@ -113,14 +113,16 @@ export function koiSurface(gold,side){
     const px=min(2.35,(side-6)/max(x1-x0,y1-y0));
     x0=(floor(x0*px)-2)/px;y0=(floor(y0*px)-2)/px;
     const W=ceil((x1-x0)*px)+3,H=ceil((y1-y0)*px)+3;
-    depth.fill(-Infinity);rgba.fill(0);
+    depth.fill(-Infinity,0,H*side);rgba.fill(0,0,H*side*4);
     for(let i=0;i<verts.length;i++)for(let j=0;j<=segments;j++){
       const p=verts[i][j];p.x=(p.x-x0)*px;p.y=(p.y-y0)*px;
       if(!i||!j)continue;
       const a=verts[i-1][j-1],b=verts[i-1][j],d=verts[i][j-1];
       tri(a,b,p);tri(a,p,d);
     }
-    pen.putImageData(image,0,0);
+    // Include the transparent margin inside W × H. The rest of this
+    // scratch tile is never sampled by the layer compositing the fins.
+    pen.putImageData(image,0,0,0,0,W,H);
     c.drawImage(tile,0,0,W,H,x0,y0,W/px,H/px);
   };
 }
