@@ -1,4 +1,4 @@
-import {koiSurface} from './koi-skin.js?v=2';
+import {koiSurface} from './koi-skin.js?v=3';
 
 const {sin,cos,PI,hypot,atan2,min,max}=Math;
 const mix=(a,b,f)=>a+(b-a)*f;
@@ -120,6 +120,7 @@ export function createKoi(c,glow,glint,ripple) {
   // Finish one opaque fish before applying immersion or a dive fade. Each
   // koi owns both its skin pixels and its fin layer, including during a leap.
   const resolution=compact.matches?1.5:2,span=208;
+  const screen=c.canvas;
   const layers=[false,true].map(gold=>{
     const layer=document.createElement('canvas');
     layer.width=layer.height=span*resolution;
@@ -215,7 +216,10 @@ export function createKoi(c,glow,glint,ripple) {
     if(!high)dorsal();
     const showNear=Math.abs(rig(26).lateral.z)>.28;
     if(!showNear){paired(near,true);paired(near,false);}
-    surface(c,rig,t,scale);
+    // Limit supersampling on a small desktop canvas. Keep the denser
+    // sampling for phones, high-DPI displays and the expanded viewer.
+    const sampling=compact.matches?2.35:min(2.35,max(1.55,screen.width/700));
+    surface(c,rig,t,scale,sampling);
     if(high)dorsal();
     if(showNear){paired(near,true);paired(near,false);}
     for(const side of [-1,1]){

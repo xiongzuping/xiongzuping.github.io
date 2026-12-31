@@ -45,7 +45,30 @@
     { src: "assets/gallery/ljDwaz0dEq8Bqir7KbjSHVkajKHD.jpg", width: 5184, height: 7776, cap: "" }
   ];
 
-  // The peptide illustration is isolated in peptide-assembly.js.
+  // The hero uses the coordinate file, but only the 3D viewer needs Three.js.
+  const studio = document.getElementById("interaction-window");
+  if (studio) {
+    let pending;
+    const nearStudio = new IntersectionObserver(([entry]) => {
+      clearTimeout(pending);
+      if (!entry.isIntersecting) return;
+      // Avoid starting WebGL when scrolling straight to publications.
+      pending = setTimeout(async () => {
+        try {
+          const scene = await import("./oligo-scene.js?v=20261231");
+          const rect = studio.getBoundingClientRect();
+          if (rect.top > innerHeight + 480 || rect.bottom < 0) return;
+          nearStudio.disconnect();
+          scene.startStudio();
+        } catch {
+          nearStudio.disconnect();
+          document.body.classList.add("scene-unavailable");
+          document.querySelector("#scene-fallback p").textContent = "Static molecular view";
+        }
+      }, 180);
+    }, {rootMargin: "0px 0px 480px"});
+    nearStudio.observe(studio);
+  }
 
   /* ---------------- nav ---------------- */
   const nav = document.getElementById("nav");
@@ -112,21 +135,43 @@
   }, { threshold: 0.12 });
   document.querySelectorAll(".reveal").forEach(el => revealObs.observe(el));
 
-  /* ---------------- emission videos: play only while on screen ---------------- */
+  /* Fetch a still frame near the viewport. Only play after scrolling settles. */
   const emitVids = document.querySelectorAll(".emit-video");
   if (emitVids.length) {
-    const vidObs = new IntersectionObserver((entries) => {
-      entries.forEach(e => {
-        const v = e.target;
-        if (e.isIntersecting) {
-          const p = v.play();
-          if (p && typeof p.catch === "function") p.catch(() => {});
-        } else {
-          v.pause();
-        }
-      });
-    }, { threshold: 0.12 });
-    emitVids.forEach(v => vidObs.observe(v));
+    const posters = new IntersectionObserver(entries => {
+      for (const {target: video, isIntersecting} of entries) {
+        if (!isIntersecting) continue;
+        video.poster = video.dataset.poster;
+        posters.unobserve(video);
+      }
+    }, {rootMargin: "500px 0px"});
+    const visible = new Set();
+    const timers = new Map();
+    function syncVideo(video) {
+      clearTimeout(timers.get(video));
+      if (document.hidden || !visible.has(video)) {
+        video.pause();
+        return;
+      }
+      timers.set(video, setTimeout(() => {
+        video.play().catch(error => {
+          if (error.name !== "AbortError") video.controls = true;
+        });
+      }, 120));
+    }
+    const playback = new IntersectionObserver(entries => {
+      for (const {target: video, intersectionRatio} of entries) {
+        if (intersectionRatio >= 0.12) visible.add(video);
+        else visible.delete(video);
+        syncVideo(video);
+      }
+    }, {threshold: 0.12});
+    emitVids.forEach(video => {
+      video.controls = false;
+      posters.observe(video);
+      playback.observe(video);
+    });
+    document.addEventListener("visibilitychange", () => visible.forEach(syncVideo));
   }
 
   /* ---------------- counters ---------------- */
@@ -208,7 +253,7 @@
     }
     gBox.innerHTML = GALLERY.map((it, i) =>
       '<figure class="g-item' + (it.feat ? " g-feat" : "") + (it.visibleHeight ? " g-valid-rows" : "") + '" style="--photo-ratio:' + galleryRatios[i] + '" data-cap="' + it.cap.replace(/"/g, "&quot;") + '">' +
-      '<img src="' + it.src + '" width="' + it.width + '" height="' + it.height + '" alt="' + it.cap.replace(/"/g, "&quot;") + '" loading="lazy">' +
+      '<img src="' + it.src.replace("gallery/", "gallery/thumbs/").replace(/\.[^.]+$/, ".webp") + '" width="' + it.width + '" height="' + it.height + '" alt="' + it.cap.replace(/"/g, "&quot;") + '" loading="lazy" decoding="async">' +
       (it.cap ? '<figcaption class="cap">' + it.cap + "</figcaption>" : "") +
       "</figure>"
     ).join("");
@@ -220,7 +265,7 @@
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); f.click(); }
       });
       f.addEventListener("click", () => {
-        openPreview(f, f.querySelector("img").src, f.dataset.cap || "Photograph " + (index + 1), f.dataset.cap);
+        openPreview(f, GALLERY[index].src, f.dataset.cap || "Photograph " + (index + 1), f.dataset.cap);
       });
     });
     // Keep the original figure and image nodes when the viewport changes.

@@ -1,4 +1,4 @@
-import {createView,W,H} from './glow-view.js?v=10';
+import {createView,W,H} from './glow-view.js?v=11';
 
 const copy={
   en:{
@@ -145,13 +145,15 @@ function init(model) {
   }
   function tick(now) {
     frame=0;
-    if(!last || now-last>=view.frameInterval) {
-      const dt=last?Math.min(.065,(now-last)/1000):0;
+    // The first frame is already painted by resize() or pauseMotion().
+    if(!last)last=now;
+    if(now-last>=view.frameInterval) {
+      const dt=Math.min(.065,(now-last)/1000);
       last=now;s.time+=dt;
       s.tilt+=(targetTilt-s.tilt)*(1-Math.exp(-dt*3.5));
       if(s.time-s.finish>4.4){
         reset();
-        if(oneLeap){oneLeap=false;pauseMotion(true);}
+        if(oneLeap){pauseMotion(true);return;}
       }
       const ready=view.traceable();
       view.draw(s);
@@ -166,9 +168,10 @@ function init(model) {
     const run=(visible||viewer.open) && !document.hidden && !notes.open && !s.paused;
     if(run && !frame)frame=requestAnimationFrame(tick);
     if(!run) {cancelAnimationFrame(frame);last=frame=0;}
-    canvas.dataset.playback=run?'playing':s.paused?'paused':'idle';
+    const playback=run?'playing':s.paused?'paused':'idle';
+    if(canvas.dataset.playback!==playback)canvas.dataset.playback=playback;
   }
-  function resize(){view.resize();view.draw(s);}
+  function resize(force=false){if(view.resize(force))view.draw(s);}
   function clearPointer(keepLabel=false) {
     s.inside=false;previous=-1;pointer=null;targetTilt=0;
     if(!keepLabel && s.focus>=0){
@@ -206,7 +209,8 @@ function init(model) {
     }
     const near=view.traceable() && distance<Math.min(124,Math.max(76,34*W/r.width));
     const current=near?best:-1;
-    if(s.focus!==current){s.focus=current;hint();}
+    const focusChanged=s.focus!==current;
+    if(focusChanged){s.focus=current;hint();}
     if(tap){
       if(count()===6)reset();
       if(!s.paused)view.touch(s.x,s.y,s.time);
@@ -222,7 +226,7 @@ function init(model) {
       previous=-1;
       if(tap && count()<6)light(s.hits.indexOf(Infinity));
     }
-    if(s.paused||tap)view.draw(s);
+    if(tap || (s.paused && (focusChanged || pointer!==null)))view.draw(s);
   }
   canvas.addEventListener('pointerdown',e=>{
     if(e.button!==0 || !e.isPrimary)return;
@@ -272,9 +276,9 @@ function init(model) {
   lab.querySelector('.pond-tools').hidden=false;
   lab.querySelector('.pond-legend').hidden=false;
   const backdrop=lab.querySelector('.filaments img');
-  if(!backdrop.complete)backdrop.addEventListener('load',resize,{once:true});
+  if(!backdrop.complete)backdrop.addEventListener('load',()=>resize(true),{once:true});
   resize();hint();
-  new ResizeObserver(resize).observe(canvas);
+  new ResizeObserver(()=>resize()).observe(canvas);
   new IntersectionObserver(([e])=>{
     visible=e.isIntersecting;
     if(!visible && !viewer.open)clearPointer();

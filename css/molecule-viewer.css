@@ -120,6 +120,10 @@
 .oligo-visual .scene-fallback p { bottom: 46px; color: var(--ink); }
 .oligo-visual .scene-fallback small { bottom: 20px; }
 .scene-loading-dot, .oligo-gesture, .oligo-dock, .interaction-modes { display: none; }
+/* Reserve space for the controls while the interactive view loads. */
+@media (scripting: enabled) {
+  body:not(.oligo-ready):not(.scene-unavailable) .oligo-dock { display: grid; visibility: hidden; }
+}
 .scene-unavailable .atom-inspector { display: none; }
 .oligo-ready:not(.scene-unavailable) .oligo-gesture { display: block; }
 .oligo-ready:not(.scene-unavailable) .oligo-dock { display: grid; }

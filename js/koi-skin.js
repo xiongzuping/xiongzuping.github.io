@@ -4,38 +4,51 @@ const {sin,cos,PI,hypot,max,min,floor,ceil}=Math;
 const lerp=(a,b,u)=>a+(b-a)*u;
 const atlasW=384,atlasH=256,segments=28;
 const smooth=n=>{n=min(1,max(0,n));return n*n*(3-2*n);};
-function skin(gold){
+// Both fish share the same scale and gill geometry. Compute it once, then
+// write the two color maps without repeating the trigonometry.
+let maps;
+function makeSkins(){
   const pixels=new Uint8ClampedArray(atlasW*atlasH*3);
+  const gold=new Uint8ClampedArray(pixels.length);
   const markings=[[12,-.08,9,1.02],[18,.45,7,.52],[30,-.48,9,1.07],
     [39,-.24,9,1.55],[45,.64,8,1.28],[59,.27,6,1.1],[65,.55,7,1.04],
     [76,-.66,7,.86],[83,.13,6,1.18],[97,-.45,5,.5]];
-  for(let y=0;y<atlasH;y++)for(let x=0;x<atlasW;x++){
-    const u=108*x/atlasW,a=(2*y/atlasH-1)*PI,flank=Math.abs(a);
-    const k=(y*atlasW+x)*3;
-    const belly=smooth((flank-1.3)*1.18),head=smooth((25-u)/4);
-    const sx=u+.93*sin(9*a+.4*u)+.36*cos(19*a+.85*u)+.23*sin(3*u+16*a);
-    const sy=a+.095*sin(u*.81+3*a)+.04*sin(u*2.6-a*17);
-    let cover=0;
-    if(!gold)for(const [mx,my,w,h] of markings){
-      if(Math.abs(sx-mx)>w+1)continue;
-      cover=max(cover,smooth((1-((sx-mx)/w)**2-((sy-my)/h)**2)*10));
-    }
+  const columns=Array.from({length:atlasW},(_,x)=>{
+    const u=108*x/atlasW;
+    return markings.filter(([mx,,w])=>Math.abs(u-mx)<w+2);
+  });
+  for(let y=0;y<atlasH;y++){
+    const a=(2*y/atlasH-1)*PI,flank=Math.abs(a);
+    const belly=smooth((flank-1.3)*1.18);
     const row=flank*7.8,sy2=row%1-.5;
-    const sx2=(u*.287+(floor(row)%2)*.5)%1-.5;
-    const arc=sx2+sy2*sy2*.85;
-    const scale=(1-head)*(1-belly)*(14*cos(6.28*arc-1.4)+36*smooth((arc-.32)*7)-16*smooth((arc-.49)*17));
-    const sheen=scale+2.7*sin(11.6*u+33*a)*cos(u*1.8-37*a);
-    const gill=1-smooth(Math.abs(u-(24.6-3.5*(a*a-1.4)**2))/.95);
-    const line=(gill*58*smooth(flank-.44)+16*(1-smooth(Math.abs(flank-1.56)*24))*(1-head));
-    const r=gold?246:lerp(233,231,cover);
-    const g=gold?147+head*23+belly*67:lerp(231,39+24*cos(a),cover);
-    const b=gold?32+head*14+belly*153:lerp(218,17,cover);
-    const glimmer=gold?1.25:1;
-    pixels[k]=r+sheen*.65-line*.78;
-    pixels[k+1]=g+sheen*glimmer-line;
-    pixels[k+2]=b+sheen*glimmer-line*.84;
+    const gillCenter=24.6-3.5*(a*a-1.4)**2;
+    const green=39+24*cos(a);
+    for(let x=0;x<atlasW;x++){
+      const u=108*x/atlasW;
+      const k=(y*atlasW+x)*3;
+      const head=smooth((25-u)/4);
+      const sx=u+.93*sin(9*a+.4*u)+.36*cos(19*a+.85*u)+.23*sin(3*u+16*a);
+      const sy=a+.095*sin(u*.81+3*a)+.04*sin(u*2.6-a*17);
+      let cover=0;
+      for(const [mx,my,w,h] of columns[x]){
+        if(Math.abs(sx-mx)>w+1)continue;
+        cover=max(cover,smooth((1-((sx-mx)/w)**2-((sy-my)/h)**2)*10));
+      }
+      const sx2=(u*.287+(floor(row)%2)*.5)%1-.5;
+      const arc=sx2+sy2*sy2*.85;
+      const scale=(1-head)*(1-belly)*(14*cos(6.28*arc-1.4)+36*smooth((arc-.32)*7)-16*smooth((arc-.49)*17));
+      const sheen=scale+2.7*sin(11.6*u+33*a)*cos(u*1.8-37*a);
+      const gill=1-smooth(Math.abs(u-gillCenter)/.95);
+      const line=(gill*58*smooth(flank-.44)+16*(1-smooth(Math.abs(flank-1.56)*24))*(1-head));
+      pixels[k]=lerp(233,231,cover)+sheen*.65-line*.78;
+      pixels[k+1]=lerp(231,green,cover)+sheen-line;
+      pixels[k+2]=lerp(218,17,cover)+sheen-line*.84;
+      gold[k]=246+sheen*.65-line*.78;
+      gold[k+1]=147+head*23+belly*67+sheen*1.25-line;
+      gold[k+2]=32+head*14+belly*153+sheen*1.25-line*.84;
+    }
   }
-  return pixels;
+  return [pixels,gold];
 }
 
 const sections=[[0,1.2,1.35],[1,3.9,3],[3,6.5,5.1],[6,8.9,7.5],
@@ -53,7 +66,8 @@ const cross=Array.from({length:segments+1},(_,j)=>{
 // buffer here lets the near flank occlude the tail on a foreshortened turn,
 // without requiring a second WebGL context on mobile.
 export function koiSurface(gold,side){
-  const map=skin(gold);
+  if(!maps)maps=makeSkins();
+  const map=maps[gold?1:0];
   const tile=document.createElement('canvas');
   tile.width=tile.height=side;
   const pen=tile.getContext('2d',{willReadFrequently:true}),image=pen.createImageData(side,side);
@@ -85,7 +99,7 @@ export function koiSurface(gold,side){
       }
     }
   }
-  return function render(c,rig,t,scale){
+  return function render(c,rig,t,scale,sampling=2.35){
     let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
     for(let i=0;i<sections.length;i++){
       const [s,w,h]=sections[i],ring=rig(s);
@@ -110,7 +124,7 @@ export function koiSurface(gold,side){
     }
     // Keep the sampling grid stable as the body turns. A transparent border
     // stops the image filter from sampling a previous, wider silhouette.
-    const px=min(2.35,(side-6)/max(x1-x0,y1-y0));
+    const px=min(sampling,(side-6)/max(x1-x0,y1-y0));
     x0=(floor(x0*px)-2)/px;y0=(floor(y0*px)-2)/px;
     const W=ceil((x1-x0)*px)+3,H=ceil((y1-y0)*px)+3;
     depth.fill(-Infinity);rgba.fill(0);
@@ -120,7 +134,7 @@ export function koiSurface(gold,side){
       const a=verts[i-1][j-1],b=verts[i-1][j],d=verts[i][j-1];
       tri(a,b,p);tri(a,p,d);
     }
-    pen.putImageData(image,0,0);
+    pen.putImageData(image,0,0,0,0,W,H);
     c.drawImage(tile,0,0,W,H,x0,y0,W/px,H/px);
   };
 }
