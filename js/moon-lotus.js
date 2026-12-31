@@ -1,3 +1,4 @@
+import {paintMoonrise,lanternLight} from './moon-landscape.js?v=1';
 import {petalSurface} from './lotus-surface.js?v=1';
 // A projected lotus on the 1000 × 800 pond. Only the night sky and the water
 // come from the still backdrop. The corolla, filaments and dew are drawn live.
@@ -100,6 +101,7 @@ export function createLotus(overlay) {
   stage.className='lotus-stage';
   stage.setAttribute('aria-hidden','true');
   const backdrop=document.createElement('canvas'),bg=backdrop.getContext('2d');
+  const glowOnWater=lanternLight();
   const reflection=document.createElement('canvas');
   reflection.width=420;reflection.height=92;
   const water=reflection.getContext('2d');
@@ -134,6 +136,7 @@ export function createLotus(overlay) {
     bg.globalAlpha=.46;
     bg.drawImage(lilac,351,353,483,240);
     bg.globalAlpha=1;
+    paintMoonrise(bg);
     c.lineCap=c.lineJoin='round';
     if(!stage.isConnected){overlay.before(stage);plate.hidden=true;}
   }
@@ -313,7 +316,7 @@ export function createLotus(overlay) {
     c.beginPath();c.moveTo(left,waterline(x,left,t));
     for(let u=left+4;u<=right;u+=4)c.lineTo(u,waterline(x,u,t));
   }
-  function mirror(t,x,width,opening){
+  function mirror(t,x,width,opening,lamps){
     const scale=width/1000;
     water.drawImage(stage,0,399*scale,width,227*scale,0,0,420,92);
     water.globalCompositeOperation='destination-in';
@@ -335,6 +338,7 @@ export function createLotus(overlay) {
     halo(shadow,x,626,216,22,.73);
     halo(shadow,x,626,135,9,.68);
     c.globalCompositeOperation='lighter';
+    for(let i=0;i<lamps.length;i++)glowOnWater(c,t,lamps[i],i);
     halo(honey,x,634,104,11,.14+.08*opening);
     for(let i=0;i<32;i++){
       const u=(i*.61803)%1,dy=2+62*u*u;
@@ -348,7 +352,7 @@ export function createLotus(overlay) {
     c.lineWidth=.85;edge(x,t,x-166,x+166);c.stroke();
     c.restore();
   }
-  return function render(t,opening,bloom) {
+  return function render(t,opening,bloom,lamps=[]) {
     const width=Math.min(1720,overlay.width);
     if(width<2)return;
     if(stage.width!==width||(!loaded&&plate.naturalWidth))environment(width);
@@ -374,7 +378,7 @@ export function createLotus(overlay) {
     c.globalCompositeOperation='lighter';
     halo(honey,x,y-126,147,136,.25*shine+.18*bloom);
     c.globalCompositeOperation='source-over';
-    mirror(t,x,width,opening);
+    mirror(t,x,width,opening,lamps);
     c.globalAlpha=1;
   };
 }

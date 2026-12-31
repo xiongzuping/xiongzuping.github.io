@@ -1,5 +1,5 @@
 import {createKoi} from './moon-koi.js?v=6';
-import {createLotus,bloomClock} from './moon-lotus.js?v=3';
+import {createLotus,bloomClock} from './moon-lotus.js?v=4';
 
 // The lotus is the setting for the illustration. Only the hexapeptide uses
 // molecular coordinates. All light, water and timing are artistic effects.
@@ -77,11 +77,18 @@ export function createView(canvas,model,still=false) {
   const heart={x:562,y:480};
   const pond={x:560,y:623};
   const drops=[],flares=[],seeds=[];
-  let beam,lastFlower=-Infinity;
+  const lamps=canvas.parentElement.querySelector('.new-year-lanterns');
+  let beam,lastFlower=-Infinity,reflections=[];
   function resize(force=false) {
     const scale=Math.min(2.5,Math.max(1.45,window.devicePixelRatio||1));
     const w=Math.min(2100,Math.round(canvas.clientWidth*scale));
     if(!w || (!force && beam && canvas.width===w)) return false;
+    // Use the same layout anchors as the lamps, including in immersive view.
+    if(lamps){
+      const layout=getComputedStyle(lamps);
+      reflections=['--left','--right']
+        .map(key=>W*parseFloat(layout.getPropertyValue(key))/100).filter(Number.isFinite);
+    }
     lastFlower=-Infinity;
     canvas.width=w;canvas.height=Math.round(w*H/W);
     ctx.setTransform(w/W,0,0,canvas.height/H,0,0);
@@ -315,7 +322,7 @@ export function createView(canvas,model,still=false) {
     zoom=.29+.71*reveal;
     // Multiple pointer events at one animation time need only one flower pass.
     if(t!==lastFlower || s.paused){
-      renderLotus(t,opening,bloom);
+      renderLotus(t,opening,bloom,reflections);
       lastFlower=t;
     }
     project(t,s.tilt);

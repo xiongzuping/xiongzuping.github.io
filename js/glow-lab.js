@@ -1,4 +1,4 @@
-import {createView,W,H} from './glow-view.js?v=12';
+import {createView,W,H} from './glow-view.js?v=13';
 
 const copy={
   en:{
@@ -256,13 +256,13 @@ function init(model) {
   canvas.addEventListener('click',e=>{if(e.detail===0 && !e.pointerType)touchNext();});
   function collapse() {
     if(!viewer.open)return;
-    viewer.close();holder.append(lab);state();resize();sync();
+    viewer.close();holder.append(lab);state();resize(true);sync();
     expand.focus({preventScroll:true});
   }
   expand.addEventListener('click',()=>{
     if(viewer.open){collapse();return;}
     clearPointer();viewer.append(lab);viewer.showModal();
-    state();resize();sync();canvas.focus({preventScroll:true});
+    state();resize(true);sync();canvas.focus({preventScroll:true});
   });
   viewer.addEventListener('cancel',e=>{e.preventDefault();collapse();});
   el('info').addEventListener('click',()=>{clearPointer();notes.showModal();sync();});
