@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 42" fill="none">
+  <defs>
+    <linearGradient id="twig">
+      <stop stop-color="#c77a36" stop-opacity="0"/>
+      <stop offset=".48" stop-color="#e9a758"/>
+      <stop offset="1" stop-color="#ffe7a3"/>
+    </linearGradient>
+    <linearGradient id="leaf" x2=".3" y2="1">
+      <stop stop-color="#fff4c1"/>
+      <stop offset=".46" stop-color="#efb061"/>
+      <stop offset="1" stop-color="#ad582a"/>
+    </linearGradient>
+    <radialGradient id="honey">
+      <stop stop-color="#f79724"/>
+      <stop offset=".7" stop-color="#ffce5c"/>
+      <stop offset="1" stop-color="#ffefae"/>
+    </radialGradient>
+    <path id="blade" fill="url(#leaf)" d="M0 0Q10-10 27-3Q12 6 2 1L21-3Q10-3 0 0"/>
+    <g id="flower">
+      <path fill="url(#honey)" d="M0-1C-9-11 9-11 0-1C11-9 11 9 1 0C9 11-9 11 0 1C-11 9-11-9 0-1"/>
+      <circle r="1.65" fill="#fff6bf"/>
+    </g>
+  </defs>
+  <path d="M0 21C45 20 69 34 103 24S127 18 152 20M66 26Q80 26 89 14M108 23L117 29" stroke="url(#twig)" stroke-width="1.5"/>
+  <use href="#blade" transform="translate(57 25) rotate(202) scale(.84)"/>
+  <use href="#blade" transform="translate(71 26) rotate(166) scale(.77)"/>
+  <use href="#blade" transform="translate(85 20) rotate(214) scale(.91)"/>
+  <use href="#blade" transform="translate(97 26) rotate(157) scale(1.08)"/>
+  <use href="#blade" transform="translate(109 22) rotate(-37) scale(.86)"/>
+  <use href="#blade" transform="translate(119 28) rotate(21) scale(.83)"/>
+  <use href="#blade" transform="translate(143 17) rotate(210) scale(.8)"/>
+  <use href="#blade" transform="translate(151 17) rotate(-42) scale(.68)"/>
+  <use href="#flower" transform="translate(89 13) rotate(28) scale(.96)"/>
+  <use href="#flower" transform="translate(102 17) rotate(8) scale(.7)"/>
+  <use href="#flower" transform="translate(114 32) rotate(33) scale(.93)"/>
+  <use href="#flower" transform="translate(137 25) rotate(-12) scale(.65)"/>
+  <use href="#flower" transform="translate(151 22) rotate(32) scale(1.27)"/>
+  <use href="#flower" transform="translate(159 33) rotate(13) scale(.64)"/>
+  <circle cx="52" cy="12" r="2.1" fill="#f5b354"/>
+  <circle cx="102" cy="32" r="1.6" fill="#ffdf92"/>
+  <circle cx="130" cy="23" r="1.6" fill="#fabb43"/>
+</svg>
