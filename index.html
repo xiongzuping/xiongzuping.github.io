@@ -43,12 +43,15 @@
 <meta name="theme-color" content="#030819">
 <link rel="icon" href="assets/optics.svg" type="image/svg+xml">
 <link rel="preload" as="font" crossorigin href="assets/fonts/manrope-latin.woff2" type="font/woff2">
-<link rel="preload" as="image" href="assets/moonlotus.webp">
 <link rel="stylesheet" href="css/spectrum.css?v=8">
 <link rel="stylesheet" href="css/glow-lab.css?v=7">
 <link rel="stylesheet" href="css/citations.css">
 <link rel="stylesheet" href="css/molecule-viewer.css?v=3">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script defer src="js/oligo-model.js?v=20261117d"></script>
+<script defer src="js/counter-config.js"></script>
+<script defer src="js/main.js?v=20261231"></script>
+<script type="module" src="js/glow-lab.js?v=11"></script>
 <!-- Discover the small hero modules together on high-latency connections. -->
 <link rel="modulepreload" href="js/glow-view.js?v=11">
 <link rel="modulepreload" href="js/moon-lotus.js?v=2">
@@ -101,7 +104,7 @@ var _hmt = _hmt || [];
     <section class="glow-lab" id="glow-lab" aria-label="Moonlit lotus">
       <div id="glow-inscription" aria-hidden="true"></div>
       <div class="filaments">
-        <img src="assets/moonlotus.webp" width="1402" height="1122" fetchpriority="high" alt="">
+        <img src="assets/moonlotus-light.webp" width="1402" height="1122" decoding="async" alt="">
         <canvas id="glow-canvas" tabindex="0" role="button" aria-label="Light the peptide" aria-describedby="glow-keys"></canvas>
         <div class="pond-legend" aria-hidden="true" hidden>
           <span id="glow-hint"></span>
@@ -193,7 +196,7 @@ var _hmt = _hmt || [];
         <div class="crosslinks"><a href="#honors">Honors &amp; awards ↗</a><a href="#academic">Academic activities ↗</a><a href="#members">Members ↗</a></div>
       </div>
       <div class="card info-card reveal d1">
-        <div class="profile-mini"><img src="assets/portrait.jpg" srcset="assets/portrait-thumb.webp 1x" alt="Portrait of Zuping Xiong 熊祖平" width="1050" height="1400" loading="lazy" decoding="async"><div><strong>Zuping Xiong</strong><span lang="zh-CN">熊祖平 · HKUST</span><a href="mailto:xiongzuping@ust.hk">Get in touch ↗</a></div></div>
+        <div class="profile-mini"><img src="assets/portrait.jpg" srcset="assets/portrait-thumb.webp 1x" fetchpriority="low" alt="Portrait of Zuping Xiong 熊祖平" width="1050" height="1400" loading="lazy" decoding="async"><div><strong>Zuping Xiong</strong><span lang="zh-CN">熊祖平 · HKUST</span><a href="mailto:xiongzuping@ust.hk">Get in touch ↗</a></div></div>
         <div class="info-row"><span class="k">Position</span><span class="v"><a class="jrfs-link" href="https://hkrfa.hk/en/membership/listing/369/" target="_blank" rel="noopener" title="RGC Junior Research Fellow Scheme — 香港研资局官方页面 https://hkrfa.hk/en/membership/listing/369/">RGC Junior Research Fellow</a><br>HKUST, Hong Kong SAR, China</span></div>
         <div class="info-row"><span class="k">Education</span><span class="v">Ph.D. in Polymer Materials, Zhejiang University (ahead of schedule)</span></div>
         <div class="info-row"><span class="k">Email</span><span class="v"><a href="mailto:xiongzuping@ust.hk">xiongzuping@ust.hk</a><br><a href="mailto:xiongzuping@zju.edu.cn">xiongzuping@zju.edu.cn</a></span></div>
@@ -259,7 +262,7 @@ var _hmt = _hmt || [];
       <div class="oligo-topline"><span><i aria-hidden="true"></i> OLIGOPEPTIDE INTERACTIONS</span><span>Gly–Sar × 3</span></div>
       <div class="oligo-stage" id="interaction-window" tabindex="0" role="group" aria-label="Three-dimensional oligopeptide assembly. Drag or use arrow keys to rotate the view. Use the slider below to change the chain arrangement.">
         <canvas id="oligo-canvas" aria-hidden="true"></canvas>
-        <div id="scene-fallback" class="scene-fallback"><img src="assets/oligo-fallback.png" width="870" height="600" loading="lazy" decoding="async" alt="Modeled six-residue Gly–Sar oligopeptide chains with hydrogen-bond and other close-contact indicators."><span class="scene-loading-dot"></span><p>Preparing the molecular scene…</p><small>Six residues. A changing network of contacts.</small></div>
+        <div id="scene-fallback" class="scene-fallback"><img src="assets/oligo-fallback.webp" fetchpriority="low" width="870" height="600" loading="lazy" decoding="async" alt="Modeled six-residue Gly–Sar oligopeptide chains with hydrogen-bond and other close-contact indicators."><span class="scene-loading-dot"></span><p>Preparing the molecular scene…</p><small>Six residues. A changing network of contacts.</small></div>
         <div class="oligo-sequence" aria-label="Glycine, sarcosine, glycine, sarcosine, glycine, sarcosine"><span>Gly</span><i></i><b>Sar</b><i></i><span>Gly</span><i></i><b>Sar</b><i></i><span>Gly</span><i></i><b>Sar</b></div>
         <div class="atom-inspector" id="atom-inspector" aria-live="polite" hidden></div>
         <div class="oligo-gesture"><span aria-hidden="true">⤢</span> Drag to rotate · Select an atom</div>
@@ -480,7 +483,7 @@ var _hmt = _hmt || [];
         </article>
         <article class="paper reveal">
           <div class="issue-links">
-            <span class="issue-name">Chem Soc Rev</span><a class="paper-fig" href="https://doi.org/10.1039/d3cs00996c" target="_blank" rel="noopener" tabindex="-1" aria-label="Open paper">
+            <span class="issue-name">Chem Soc Rev</span><a class="paper-fig" style="content-visibility:auto" href="https://doi.org/10.1039/d3cs00996c" target="_blank" rel="noopener" tabindex="-1" aria-label="Open paper">
             <span class="paper-ph" aria-hidden="true" style="background:center / contain no-repeat url('assets/tocs/csr-2026-tsi.jpg');z-index:1"></span>
             <div class="paper-ph"><b>CHEM. SOC. REV.</b><span>2026</span></div>
           </a>
@@ -1424,10 +1427,6 @@ var _hmt = _hmt || [];
   <button type="button" class="lb-close" id="lbClose" aria-label="Close preview">×</button>
 </div>
 
-<script defer src="js/oligo-model.js?v=20261117d"></script>
-<script defer src="js/counter-config.js"></script>
-<script defer src="js/main.js?v=20261231"></script>
-<script type="module" src="js/glow-lab.js?v=11"></script>
 <script defer src="js/publications.js?v=20261216"></script>
 <script defer src="js/citations.js"></script>
 
