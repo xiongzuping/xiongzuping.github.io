@@ -43,20 +43,21 @@
 <meta name="theme-color" content="#030819">
 <link rel="icon" href="assets/optics.svg" type="image/svg+xml">
 <link rel="preload" as="font" crossorigin href="assets/fonts/manrope-latin.woff2" type="font/woff2">
+<link rel="preload" as="image" href="assets/moonlotus.webp">
 <link rel="stylesheet" href="css/spectrum.css?v=8">
 <link rel="stylesheet" href="css/glow-lab.css?v=7">
 <link rel="stylesheet" href="css/citations.css">
-<link rel="stylesheet" href="css/molecule-viewer.css?v=3">
+<link rel="stylesheet" href="css/molecule-viewer.css?v=2">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
 <script defer src="js/oligo-model.js?v=20261117d"></script>
 <script defer src="js/counter-config.js"></script>
-<script defer src="js/main.js?v=20261231"></script>
-<script type="module" src="js/glow-lab.js?v=11"></script>
+<script defer src="js/main.js?v=20261231-restore"></script>
+<script type="module" src="js/glow-lab.js?v=10"></script>
 <!-- Discover the small hero modules together on high-latency connections. -->
-<link rel="modulepreload" href="js/glow-view.js?v=11">
+<link rel="modulepreload" href="js/glow-view.js?v=10">
 <link rel="modulepreload" href="js/moon-lotus.js?v=2">
-<link rel="modulepreload" href="js/moon-koi.js?v=5">
-<link rel="modulepreload" href="js/koi-skin.js?v=3">
+<link rel="modulepreload" href="js/moon-koi.js?v=4">
+<link rel="modulepreload" href="js/koi-skin.js?v=2">
 <!-- Baidu Tongji analytics -->
 <script>
 var _hmt = _hmt || [];
@@ -67,6 +68,7 @@ var _hmt = _hmt || [];
   s.parentNode.insertBefore(hm, s);
 })();
 </script>
+<link rel="modulepreload" href="vendor/three/three.module.js">
 </head>
 <body>
 
@@ -104,7 +106,7 @@ var _hmt = _hmt || [];
     <section class="glow-lab" id="glow-lab" aria-label="Moonlit lotus">
       <div id="glow-inscription" aria-hidden="true"></div>
       <div class="filaments">
-        <img src="assets/moonlotus-light.webp" width="1402" height="1122" decoding="async" alt="">
+        <img src="assets/moonlotus.webp" width="1402" height="1122" fetchpriority="high" alt="">
         <canvas id="glow-canvas" tabindex="0" role="button" aria-label="Light the peptide" aria-describedby="glow-keys"></canvas>
         <div class="pond-legend" aria-hidden="true" hidden>
           <span id="glow-hint"></span>
@@ -262,7 +264,7 @@ var _hmt = _hmt || [];
       <div class="oligo-topline"><span><i aria-hidden="true"></i> OLIGOPEPTIDE INTERACTIONS</span><span>Gly–Sar × 3</span></div>
       <div class="oligo-stage" id="interaction-window" tabindex="0" role="group" aria-label="Three-dimensional oligopeptide assembly. Drag or use arrow keys to rotate the view. Use the slider below to change the chain arrangement.">
         <canvas id="oligo-canvas" aria-hidden="true"></canvas>
-        <div id="scene-fallback" class="scene-fallback"><img src="assets/oligo-fallback.webp" fetchpriority="low" width="870" height="600" loading="lazy" decoding="async" alt="Modeled six-residue Gly–Sar oligopeptide chains with hydrogen-bond and other close-contact indicators."><span class="scene-loading-dot"></span><p>Preparing the molecular scene…</p><small>Six residues. A changing network of contacts.</small></div>
+        <div id="scene-fallback" class="scene-fallback"><img src="assets/oligo-fallback.png" width="870" height="600" alt="Modeled six-residue Gly–Sar oligopeptide chains with hydrogen-bond and other close-contact indicators."><span class="scene-loading-dot"></span><p>Preparing the molecular scene…</p><small>Six residues. A changing network of contacts.</small></div>
         <div class="oligo-sequence" aria-label="Glycine, sarcosine, glycine, sarcosine, glycine, sarcosine"><span>Gly</span><i></i><b>Sar</b><i></i><span>Gly</span><i></i><b>Sar</b><i></i><span>Gly</span><i></i><b>Sar</b></div>
         <div class="atom-inspector" id="atom-inspector" aria-live="polite" hidden></div>
         <div class="oligo-gesture"><span aria-hidden="true">⤢</span> Drag to rotate · Select an atom</div>
@@ -1430,5 +1432,6 @@ var _hmt = _hmt || [];
 <script defer src="js/publications.js?v=20261216"></script>
 <script defer src="js/citations.js"></script>
 
+<script type="module" src="js/oligo-scene.js?v=20261118f"></script>
 </body>
 </html>

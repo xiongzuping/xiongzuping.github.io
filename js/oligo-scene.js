@@ -62,8 +62,7 @@ function floatTargetWorks(gl, samples = 0) {
   return complete;
 }
 
-export function startStudio() {
-  if (!canvas || !viewport || !model || window.INTERACTION_LAB) return;
+if (canvas && viewport && model) {
   try { createStudio(); }
   catch (error) { console.warn('Molecular view unavailable:', error.message); fail('webgl-unavailable'); }
 }

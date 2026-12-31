@@ -1,4 +1,4 @@
-import {createKoi,compact} from './moon-koi.js?v=5';
+import {createKoi,compact} from './moon-koi.js?v=4';
 import {createLotus,bloomClock} from './moon-lotus.js?v=2';
 
 // The lotus is the setting for the illustration. Only the hexapeptide uses
@@ -77,20 +77,18 @@ export function createView(canvas,model,still=false) {
   const heart={x:562,y:480};
   const pond={x:560,y:623};
   const drops=[],flares=[],seeds=[];
-  let beam,lastFlower=-Infinity,lastOpening=0,lastBloom=0;
-  function resize(force=false) {
-    const small=compact.matches;
-    const scale=Math.min(small?2.5:1.75,Math.max(small?1.45:1.2,window.devicePixelRatio||1));
-    const w=Math.min(small?2100:1680,Math.round(canvas.clientWidth*scale));
-    if(!w || (!force && beam && canvas.width===w))return false;
+  let beam,lastFlower=-Infinity;
+  function resize() {
     lastFlower=-Infinity;
+    const scale=Math.min(2.5,Math.max(1.45,window.devicePixelRatio||1));
+    const w=Math.min(2100,Math.round(canvas.clientWidth*scale));
+    if(!w || (beam && canvas.width===w)) return;
     canvas.width=w;canvas.height=Math.round(w*H/W);
     ctx.setTransform(w/W,0,0,canvas.height/H,0,0);
     ctx.lineCap=ctx.lineJoin='round';
     beam=ctx.createLinearGradient(0,-1,0,1);
     const colors=['#e8f7ff','#d2e9fa','#90b6da','#4a719b','#698eb7','#c7d4ef'];
     colors.forEach((c,i)=>beam.addColorStop(i/(colors.length-1),c));
-    return true;
   }
   function shine(pic,x,y,r,alpha,ry=r) {
     if(alpha<=.003 || r<.01)return;
@@ -314,13 +312,11 @@ export function createView(canvas,model,still=false) {
     lift=v*v*(3-2*v);
     reveal=u*u*(3-2*u);
     zoom=.29+.71*reveal;
-    // The lotus has its own canvas. Reuse its pixels between slow changes
-    // without slowing the fish, the peptide, or a tap-triggered bloom.
-    const interval=compact.matches ? .032 : opening>0 && opening<1 ? .060 : .096;
-    if(t-lastFlower>=interval || Math.abs(opening-lastOpening)>.025 ||
-       (s.paused && (opening!==lastOpening || bloom!==lastBloom))){
+    // Keep the slow petals on their own cadence so rapid fin and jump
+    // motion can use intermediate display frames on small screens.
+    if(!compact.matches || s.paused || t-lastFlower>=.032){
       renderLotus(t,opening,bloom);
-      lastFlower=t;lastOpening=opening;lastBloom=bloom;
+      lastFlower=t;
     }
     project(t,s.tilt);
     ctx.clearRect(0,0,W,H);

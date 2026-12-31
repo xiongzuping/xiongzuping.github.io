@@ -45,31 +45,6 @@
     { src: "assets/gallery/ljDwaz0dEq8Bqir7KbjSHVkajKHD.jpg", width: 5184, height: 7776, cap: "" }
   ];
 
-  // The hero uses the coordinate file, but only the 3D viewer needs Three.js.
-  const studio = document.getElementById("interaction-window");
-  if (studio) {
-    let pending;
-    const nearStudio = new IntersectionObserver(([entry]) => {
-      clearTimeout(pending);
-      if (!entry.isIntersecting) return;
-      // Avoid starting WebGL when scrolling straight to publications.
-      pending = setTimeout(async () => {
-        try {
-          const scene = await import("./oligo-scene.js?v=20261231");
-          const rect = studio.getBoundingClientRect();
-          if (rect.top > innerHeight + 480 || rect.bottom < 0) return;
-          nearStudio.disconnect();
-          scene.startStudio();
-        } catch {
-          nearStudio.disconnect();
-          document.body.classList.add("scene-unavailable");
-          document.querySelector("#scene-fallback p").textContent = "Static molecular view";
-        }
-      }, 180);
-    }, {rootMargin: "0px 0px 480px"});
-    nearStudio.observe(studio);
-  }
-
   /* ---------------- nav ---------------- */
   const nav = document.getElementById("nav");
   const burger = document.getElementById("navBurger");
