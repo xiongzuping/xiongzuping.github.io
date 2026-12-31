@@ -1,0 +1,55 @@
+/* The greeting scrolls away while the original navigation remains in view. */
+:root{--greeting-h:clamp(38px,4.3vw,50px)}
+.new-year-greeting{
+  display:flex;align-items:center;justify-content:center;gap:clamp(12px,1.3vw,22px);
+  height:var(--greeting-h);white-space:nowrap;
+  background:radial-gradient(ellipse 53% 106% at 50% 0%,#691a2b 0%,#421227 57%,transparent 100%),var(--night);
+  color:#ffdf9f;text-shadow:0 0 16px #ff9a4059;
+}
+.new-year-greeting [lang="zh-CN"]{
+  font:600 clamp(17px,1.6vw,23px)/1 "STKaiti","KaiTi","Songti SC","SimSun",serif;
+  letter-spacing:.23em;margin-right:-.23em;
+}
+.new-year-greeting [lang="en"]{
+  color:#ffebbc;font:italic 500 clamp(21px,2vw,29px)/1 var(--serif);
+}
+.new-year-greeting i{
+  width:11px;aspect-ratio:1;background:#ffdb88;
+  clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%);
+}
+.new-year-greeting::before,.new-year-greeting::after{
+  content:"";height:6px;width:min(15vw,190px);
+  background:radial-gradient(circle at calc(100% - 4px) 50%,#ffdc89 2px,transparent 2.6px),
+    linear-gradient(90deg,transparent,#ffc067b3) left center / calc(100% - 11px) 1px no-repeat;
+}
+.new-year-greeting::after{transform:rotate(180deg)}
+.nav{position:sticky;margin-bottom:calc(-1 * var(--nav-h))}
+@media(max-width:1100px){
+  .nav-links{max-height:calc(100svh - var(--nav-h) - var(--greeting-h))}
+}
+
+/* Anchor both ornaments to the pond, including when it moves to the dialog. */
+.new-year-lanterns{
+  position:absolute;inset:0;pointer-events:none;
+  --left:17%;--right:93%;--size:14.3%;--top:4%;
+}
+.new-year-lanterns::before,.new-year-lanterns::after{
+  content:"";position:absolute;left:var(--left);top:var(--top);
+  width:var(--size);aspect-ratio:180/332;
+  background:url(../assets/new-year-lantern.svg) center / contain no-repeat;
+  transform-origin:50% 0;transform:translateX(-50%);
+  animation:lantern-sway 4.6s ease-in-out infinite alternate paused;
+}
+.new-year-lanterns::after{left:var(--right);animation-duration:5.4s;animation-delay:-6s}
+@keyframes lantern-sway{
+  from{transform:translateX(-50%) rotate(-1.8deg)}
+  to{transform:translateX(-50%) rotate(1.8deg)}
+}
+@media(prefers-reduced-motion:no-preference){
+  #glow-canvas[data-playback="playing"] ~ .new-year-lanterns::before,
+  #glow-canvas[data-playback="playing"] ~ .new-year-lanterns::after{animation-play-state:running}
+}
+@media(max-width:820px){
+  #pond-slot .new-year-lanterns{--left:13.5%;--right:92.5%;--size:17.5%;--top:1%}
+}
+#pond-dialog .new-year-lanterns{--left:14%;--right:91%;--top:3%}
